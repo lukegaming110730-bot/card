@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>별빛 카드 대전</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0d0a18;color:#fff;font-family:system-ui,'Malgun Gothic',sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden}
+img{image-rendering:pixelated;pointer-events:none}
+button{font:inherit;color:#fff;font-weight:800;cursor:pointer;border:3px solid #120c1e;border-radius:14px;padding:12px 24px;font-size:22px;background:linear-gradient(#7a5ec0,#45307a);box-shadow:inset 0 2px #ffffff40,inset 0 -4px #0005,0 5px 10px #0008;text-shadow:0 2px 2px #000a}
+button:disabled{filter:grayscale(.8) brightness(.7);cursor:default}button:not(:disabled):hover{filter:brightness(1.18)}
+.page{position:absolute;inset:0;display:none;background:radial-gradient(ellipse at 50% 0,#4a3590,#1b1236 55%,#0d0a18)}.page.on{display:block}
+h1{position:absolute;top:22px;width:100%;text-align:center;font-size:58px;color:#ffe6a0;text-shadow:0 4px 0 #6a3a10,0 0 34px #ffb040}
+h2{font-size:40px;color:#ffe6a0;text-align:center;padding-top:16px}
+.gold{background:#1c1430;border:3px solid #ffc040;border-radius:30px;padding:8px 22px;font-size:24px;font-weight:800;color:#ffe27a;white-space:nowrap}
+#foes{position:absolute;top:118px;left:40px;right:40px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.foe{height:226px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;background:linear-gradient(#4a3a80,#251a48)}
+.foe img{width:112px;height:112px;filter:drop-shadow(0 8px 4px #0009)}.foe small{font-size:17px;font-weight:400;color:#d8ccf8}.foe em{font-style:normal;font-size:17px;color:#8affa8;min-height:20px}
+.bar{position:absolute;bottom:28px;left:0;right:0;display:flex;gap:16px;justify-content:center;align-items:center}
+/* 카드 */
+.card{width:128px;height:178px;position:relative;border-radius:12px;background:linear-gradient(160deg,#5c5470,#2c2640 45%,#1c1830);border:4px solid #a8a0b8;box-shadow:0 6px 12px #000a;flex:none;text-align:center;cursor:pointer}
+.card.spell{background:linear-gradient(160deg,#3a5a8a,#1e2c50 45%,#141c38)}
+.rR{border-color:#4aa8ff!important}.rE{border-color:#c06aff!important}.rL{border-color:#ffb82a!important}
+.card .pic{position:absolute;left:8px;right:8px;top:8px;height:84px;border-radius:50% 50% 10px 10px;background:radial-gradient(circle at 50% 60%,#8a78b8,#2a2040 75%);border:2px solid #0e0a18;overflow:hidden}
+.card.spell .pic{background:radial-gradient(circle at 50% 50%,#6ac8ff,#14244a 75%);border-radius:10px}
+.card .pic img{width:78px;height:78px;margin-top:2px;filter:drop-shadow(0 4px 2px #0009)}.card.spell .pic img{width:64px;height:64px;margin-top:9px}
+.card .name{position:absolute;left:2px;right:2px;top:90px;background:linear-gradient(#f0e2c0,#c8b088);color:#24180c;font-weight:900;font-size:14px;border-radius:6px;border:2px solid #4a3420;white-space:nowrap;overflow:hidden}
+.card .text{position:absolute;left:6px;right:6px;top:112px;height:48px;display:flex;flex-direction:column;justify-content:center;font-size:11px;line-height:1.25;word-break:keep-all;overflow:hidden}.card .text b{color:#ffd86a}
+.cost,.atk,.hp{position:absolute;width:36px;height:36px;border-radius:50%;border:3px solid #0e0a18;font-weight:900;font-size:21px;line-height:30px;text-align:center;text-shadow:0 2px 2px #000;z-index:2}
+.cost{left:-10px;top:-10px;background:radial-gradient(circle at 35% 30%,#9ad8ff,#1a5ac8)}
+.atk{left:-9px;bottom:-9px;background:radial-gradient(circle at 35% 30%,#ffe08a,#c87808)}.hp{right:-9px;bottom:-9px;background:radial-gradient(circle at 35% 30%,#ff9a8a,#b81c24)}
+.atk.up,.hp.up{color:#8aff8a}.hp.down{color:#ffd0d0;box-shadow:0 0 0 3px #ff4a4a}
+.kind{position:absolute;bottom:2px;left:0;right:0;font-size:12px;color:#9ad0ff;font-weight:800}
+/* 대전 */
+#battle{background:radial-gradient(ellipse at 50% 50%,#7a5a3a,#3a2618 55%,#160e0a)}
+#board{position:absolute;left:150px;right:150px;top:192px;height:320px;border-radius:40px;background:radial-gradient(ellipse,#c8a26a,#8a6438 75%);border:10px solid #4a2e16;box-shadow:inset 0 0 60px #0007,0 0 30px #000a}
+#board:after{content:'';position:absolute;left:40px;right:40px;top:50%;height:3px;background:#5a3a1a80}
+#units .card.inhand{position:absolute;transition:left .25s,top .2s,transform .15s}
+#units .card.inhand.ok{box-shadow:0 0 0 4px #4aff7a,0 0 18px #4aff7a}#units .card.sel{box-shadow:0 0 0 5px #fff,0 0 26px #fff}
+.minion{position:absolute;width:112px;height:128px;border-radius:50% 50% 44% 44%;border:5px solid #a8a0b8;background:radial-gradient(circle at 50% 55%,#8a78b8,#241c38 78%);box-shadow:0 8px 12px #000a;transition:left .25s,top .25s,opacity .3s,transform .3s;cursor:pointer}
+.minion .pic img{width:88px;height:88px;margin:14px 0 0 7px;filter:drop-shadow(0 5px 2px #000a)}
+.minion.taunt{border-radius:12px 12px 56px 56px;border-width:9px;border-color:#9a9aa8!important;outline:3px solid #2a2a34}
+.minion.shield:after{content:'';position:absolute;inset:-12px;border-radius:50%;border:4px solid #ffe878;background:#fff0a030;pointer-events:none}
+.minion.frozen{filter:saturate(.3) brightness(1.1) sepia(.4) hue-rotate(160deg) saturate(2)}
+.minion.ok{box-shadow:0 0 0 4px #4aff7a,0 0 20px #4aff7a}.minion.sel{box-shadow:0 0 0 5px #fff,0 0 28px #fff;transform:translateY(-10px) scale(1.06)}
+.target,.aimed{box-shadow:0 0 0 5px #ff4a3a,0 0 26px #ff4a3a!important;cursor:crosshair}
+.dying{opacity:0;transform:scale(.3) rotate(25deg)}.gone{opacity:0!important;pointer-events:none}
+.minion .tags{position:absolute;bottom:-12px;left:0;right:0;text-align:center;font-size:18px;text-shadow:0 1px 3px #000}
+.hero{position:absolute;width:132px;height:136px;border-radius:66px 66px 18px 18px;border:6px solid #d8a840;background:radial-gradient(circle,#6a5a9a,#1c1430);box-shadow:0 6px 16px #000b;cursor:pointer;z-index:3}
+.hero .face img{width:96px;height:96px;margin:12px 0 0 12px}
+.hero .hhp{position:absolute;right:-14px;bottom:-8px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a8a,#b81c24);border:4px solid #0e0a18;font-size:28px;font-weight:900;line-height:48px;text-align:center;text-shadow:0 2px 2px #000}
+#hero1{left:574px;top:22px}#hero0{left:40px;top:506px}
+.mana{position:absolute;display:flex;gap:4px;align-items:center;background:#120c22d0;border-radius:20px;padding:6px 12px;font-size:20px}
+.mana i{width:14px;height:18px;border-radius:50% 50% 50% 50%/35% 35% 65% 65%;background:#2a2444;display:inline-block}.mana i.full{background:linear-gradient(#aef0ff,#1a7ae0);box-shadow:0 0 6px #4ac8ff}.mana i.used{background:#56507a}
+#mana0{left:20px;top:662px}#mana1{right:120px;top:40px}
+.deck{position:absolute;font-size:18px;color:#e8d8b8;font-weight:700}#deck0{left:40px;top:478px}#deck1{right:130px;top:92px}
+#fname{position:absolute;left:720px;top:34px;font-size:24px;font-weight:900;color:#ffd0a0}
+#ohand{position:absolute;left:220px;top:18px;width:330px;display:flex;justify-content:flex-end}#ohand i{width:42px;height:62px;margin-left:-6px;border-radius:7px;border:3px solid #d8a840;background:repeating-linear-gradient(45deg,#4a2a6a,#4a2a6a 6px,#5c3684 6px,#5c3684 12px);box-shadow:0 3px 6px #0008}
+#end{position:absolute;right:20px;top:322px;width:120px;height:66px;padding:0;background:linear-gradient(#e0a030,#9a5a10);font-size:20px;z-index:4}#end.glow{box-shadow:0 0 0 4px #4aff7a,0 0 22px #4aff7a}
+#give{position:absolute;left:16px;top:16px;font-size:18px;padding:8px 16px;z-index:4}
+#hint{position:absolute;left:0;right:0;top:166px;text-align:center;font-size:18px;font-weight:800;color:#fff0c0;text-shadow:0 2px 4px #000;pointer-events:none;z-index:50}
+#banner{position:absolute;left:50%;top:336px;transform:translate(-50%,0) scale(.8);background:#140c24ee;border:3px solid #ffd060;border-radius:40px;padding:10px 40px;font-size:30px;font-weight:900;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap;z-index:70}#banner.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:80}
+.float{position:absolute;transform:translate(-50%,-50%);font-size:46px;font-weight:900;animation:up .9s forwards;-webkit-text-stroke:2px #1a0a10;white-space:nowrap}.float.bad{color:#ff5a4a}.float.good{color:#6aff8a}.float.info{color:#bfe8ff}
+@keyframes up{from{scale:1.5}20%{scale:1}to{translate:0 -60px;opacity:0}}
+.card.big{width:256px;height:356px;border-width:7px;border-radius:22px}
+.big .pic{left:16px;right:16px;top:16px;height:168px}.big .pic img{width:156px;height:156px;margin-top:4px}.big.spell .pic img{width:128px;height:128px;margin-top:18px}
+.big .name{top:180px;font-size:27px;left:6px;right:6px}.big .text{top:222px;height:98px;font-size:21px;left:12px;right:12px}
+.big .cost,.big .atk,.big .hp{width:66px;height:66px;font-size:40px;line-height:58px}.big .cost{left:-18px;top:-18px}.big .atk{left:-16px;bottom:-16px}.big .hp{right:-16px;bottom:-16px}.big .kind{font-size:20px;bottom:6px}
+.cast{position:absolute;left:512px;top:170px;animation:cast .25s}.cast.foecast{left:200px}@keyframes cast{from{transform:scale(.3);opacity:0}}
+#preview{position:absolute;top:110px;display:none;z-index:90;pointer-events:none}#preview.on{display:block}#preview.left{left:50px}#preview.right{right:50px}
+.kwhelp{margin-top:26px;width:256px;background:#120c22f0;border:2px solid #8a72c0;border-radius:12px;padding:10px;font-size:18px;line-height:1.4;word-break:keep-all}.kwhelp b{color:#ffd86a}
+.over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:#0c0818e6;z-index:85;text-align:center}.over.on{display:flex}
+#mcards{display:flex;gap:34px}#mcards .card{transform:scale(1.25);margin:24px 6px}#mcards .card.out{filter:grayscale(1) brightness(.45);border-color:#ff4a4a!important}
+#otitle{font-size:72px;color:#ffe6a0;padding:0}#oinfo{font-size:26px;line-height:1.7}
+/* 팩, 덱 */
+#pack{position:absolute;top:220px;left:0;right:0;display:flex;justify-content:center;gap:40px}.got{display:flex;flex-direction:column;align-items:center;gap:20px;animation:flip .5s backwards}.got .card{transform:scale(1.35);margin:32px 14px}.got span{font-size:19px;font-weight:800;color:#8affa8;white-space:nowrap}
+@keyframes flip{from{transform:rotateY(90deg) scale(.6);opacity:0}}
+#coll{position:absolute;left:20px;top:20px;width:920px;height:680px;overflow-y:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:14px 6px;align-content:start;padding:10px;touch-action:pan-y}
+.slot{display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer}.slot span{font-size:15px;font-weight:700;color:#ffe6a0}.slot.full .card{filter:brightness(.55)}.slot.none .card{filter:grayscale(1) brightness(.4)}
+.side{position:absolute;right:16px;top:16px;width:312px;height:688px;background:#140e28ee;border:3px solid #6a54a8;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.side h3{text-align:center;font-size:26px;color:#ffe6a0}#list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;touch-action:pan-y}
+#list button{display:flex;align-items:center;gap:8px;font-size:18px;padding:5px 8px;border-width:2px;border-style:solid;border-color:#8a80a8;flex:none;box-shadow:none}#list i{font-style:normal;background:#1a5ac8;border-radius:50%;width:26px;height:26px;line-height:26px;flex:none}#list span{flex:1;text-align:left}#list em{font-style:normal;color:#ffe27a}
+.side .row{display:flex;gap:8px}.side .row button{flex:1;padding:10px 0;font-size:18px}
+.help{position:absolute;left:190px;right:190px;top:100px;background:#1c1434;border-radius:20px;padding:30px 40px;font-size:24px;line-height:2}
+#rotate{display:none;position:fixed;inset:0;background:#0d0a18f5;z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:20px}
+@media (orientation:portrait) and (pointer:coarse){body:not(.portrait-ok) #rotate{display:flex}}
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1b1236"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
+<div id="stage">
+<div id="menu" class="page"><h1>✦ 별빛 카드 대전 ✦</h1><div id="foes"></div>
+  <div class="bar"><span class="gold">🪙 <span id="mgold"></span></span><button id="tshop">🎁 카드팩</button><button id="tdeck">🃏 덱 편성</button><button id="thelp">게임 방법</button><button id="mute"></button></div></div>
+<div id="battle" class="page"><div id="board"></div>
+  <div id="ohand"></div><div id="fname"></div>
+  <div id="hero1" class="hero"><div class="face" id="deckhero1"></div><div class="hhp"></div></div>
+  <div id="hero0" class="hero"><div class="face" id="deckhero0"></div><div class="hhp"></div></div>
+  <div id="mana0" class="mana"></div><div id="mana1" class="mana"></div><div id="deck0" class="deck"></div><div id="deck1" class="deck"></div>
+  <div id="units"></div><button id="end"></button><button id="give">항복</button><div id="hint"></div><div id="banner"></div><div id="fx"></div>
+  <div id="mull" class="over"><h2>첫 손패</h2><p id="mhint" style="font-size:22px"></p><div id="mcards"></div><button id="mok">대전 시작</button></div>
+  <div id="over" class="over"><h2 id="otitle"></h2><p id="oinfo"></p><button id="again">다시 대전</button><button id="omenu">처음으로</button></div></div>
+<div id="shop" class="page"><h2>카드팩</h2><div style="text-align:center;margin-top:10px"><span class="gold">🪙 <span id="sgold"></span></span> <button id="buy">팩 열기 (🪙100)</button><p style="margin-top:12px;font-size:17px;color:#c8bce8">5장 · 희귀 이상 1장 보장 · 일반 66% 희귀 22% 영웅 9% 전설 3% · 최대 보유(2장, 전설 1장)를 넘으면 골드로 바꿔 드려요</p></div><div id="pack"></div><div class="bar"><button id="sback">돌아가기</button></div></div>
+<div id="deckp" class="page"><div id="coll"></div><div class="side"><h3>내 덱 <span id="dn"></span></h3><div id="list"></div><div class="row"><button id="dauto">자동 완성</button><button id="dclear">비우기</button></div><div class="row"><button id="dback">취소</button><button id="dsave">저장</button></div></div></div>
+<div id="help" class="page"><h2>게임 방법</h2><div class="help">• 매 턴 <b>마나</b>가 1개씩 늘어요(최대 10). 마나만큼 카드를 내요.<br>• 카드를 누르고 대상을 누르거나, 대상이 없으면 <b>한 번 더</b> 눌러요.<br>• 초록 테두리 하수인을 누른 뒤 공격할 대상을 눌러요.<br>• <b>도발</b>(방패 모양) 하수인이 있으면 그것부터 공격해야 해요.<br>• 상대 영웅 체력을 0으로 만들면 승리!<br>• 카드 설명 크게 보기: 폰은 <b>길게 누르기</b>, PC는 마우스 올리기<br>• PC: Space 턴 마치기 · Esc 선택 취소</div><div class="bar"><button id="hback">돌아가기</button></div></div>
+<div id="preview"></div>
+</div>
+<div id="rotate"><h2>📱 가로로 돌려주세요</h2><button id="portrait">세로로 계속하기</button></div>
+<script>
+const ART = {"gui/spells/air/chain_lightning": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAB6VBMVEUAAAAAAAAAEhIAREQAd3cCBQYFBQUGDxAKEBALGBkMGhoNHB0QEBAQcnISIyQSfX0TJigVLS8WHR4XLC0XMDIYGBgaNjgckJAePUAfQUIhLy8kTE4ksLAlS04lcnImT1IrKysrVVgtREUvV1kvYWUvkJAwMDAwY2YwY2cxMTE1Z2o3bG47Ozs7tbU8e388e4A9cnU9uLg+gIQ/Pz9AQEBAhIlDcHNDg4ZDio9FfYFIk5hLmZ9Nd3dOh4tPo6hVaGlVlZhVp6xWp6tXioxZnaFaub9cfX1cioxdkZRhxs1jwcdlp61lz9ZntLRnytFoz9Zo6elqwcdq2eBr0NVsxsxtwsdt3uVv6upy6vJ0vMF13eR3yMh59/9619x9fn599/9+fn5/5u2D4eeE9/6F3d2Hy8uH1NmJ3uSJ7fOK0dGO+P+PubyP9/6P+P6QkJCQtbWa6O2f3OCg19eh7u6i4uam6+uo6uqq8vet+f6y5eWy+f607fG1+f62+f249/q5+v66+f26+v28+/+929zD8/bExMTE+f3H+v3K+v3L3N3R+v3S6evV8/XV+/3Y9PTZ9vnb+fnd+/3f9PXg9/ji+/3j+fvl+vrn/P3p+/3t+/vt/P3v/P3w/Pzw/P3y+fn19fX4+/z5+/v8/f1EyBPwAAAAAXRSTlMAQObYZgAAAbtJREFUeNqtkvtbDUEYx/sihJF45XZI1CHpRY5bF5RGTjdRITaXRFIqd6VEuonkkorSM81fap89Zzs78zx+67sz88w8+9n3/e5+N2k5NPx/dcYA+FqZ2jLfkirWAhAPvj4TCFuAOPayWoSeh/ZAtOmQgA2I7MWdABV9e3W9S1+Eq4gB5PXcFd5m263p3wI2UKpU0+T5BrEdwIpVABhWi91bcruV+tK+A66I+P5lNgBPJYfeXsiM78/ci7INuOKZH6UAUvJzmkcMDxSfYH0KxD+1rDhqeuBrjBiwcXBCS+BNn+1BemvWn165Nx+ErcWDA8Z3eKGfAKDC11f8bjgZqMCy7Phqh53okYSdjLOJCuRdUmINDtelAfXk3q9RpgfvsXP7Zj9/RP1+gDqUYwHMdHvhKTZUFgCg1vfpVlj8SfVFOe6AbvafXhd8TeLoULn8Nf74QJzWZlhUO6OYTpDUzmavAGsKxE0F39VVAtYD0M6diUvJ/O4G01IFrp1T5UtOq/jRX9YfGCAfmHJPCTE2jY49ZCDhobExBYZ2OYzgL3eQTMCPwozbJmzAVrBFZyQSDrvDnbHhH90laRn0D9E/eExkMqUeAAAAAElFTkSuQmCC", "gui/spells/air/tornado": "data:image/png;base64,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", "gui/spells/conjuration/magic_dart": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADhElEQVR4Ae2XW2gcdRjFz/xnZ/ay2c3mst3Ybt2kqRrtmm5tazSNJA3xUoVGNPpgVGgCXlqpFIz0oSqK9YKI0RSrfSkiCOqLUkkQqojEF0EjFKqiFqWxoC6WtipGN/NzZ9lCH1L6kEkU6QcHvplh+M7/+85//md0Pk7H5OQki4XR0VHmJCBpUVAoFP63BKwzoLOip6cnaAIGycEoTEgRjFwkG8laaAJOpVhINbiqJ6o0MS0hooYyGolZ9Ugm+BFYcrEVx1GSkGKElSKpFtK6nIzWkNUGrrS30B2+l5SVQ7KCI+CvtlYraFJHGeto0KWkladZvbRpgD49zl0a42n7I+4Iv0Kj1YZkgiIQokZZrtZObtFrDOp1+vUCt2kf2/UOz2iC8Zof+LL1BG/qc7qsrSR1IUahoDTgUquVZQIjvKhpPkueYmrpcY5d9xfFvhLF9hlKgx7HLisxooO0ahMR1WPJCaYDRgkSylHQEM/rG35tn8V71MPb48Fe4D1gJ0zVHmVAu1mqjoo4jdxgCPjCi+uCysr2Zg9RXFuCt2D2Ow9+Bg7Byf4SY+ZTLtZmEspWhCpZwYzAVpSklpPXrWUCR/HaPXgbPL/4SeB9ONE7w8vZj2nSGlwlsRULahsaHCVo1ga6zS5eUpHSDR5MA0XgCypkTm0ssb/cnZx6iKjOJx3Eh8jCyKFGGa7SPYyYg3yb+wMeAEZh5uFZ/txeorRlluOrZxmzvmKVBompCaPI/Dtg5BJTihV2F5ud3TzrTnEk8ze/dXt83/A74/Ff+HDlNB/kpnk39BNP6TAFDVcISM78CFiycZUgp3Z6Y9vYmnqDA+EjfOIW2R/7kcdqJrjefpL1GqZLO+jUQ3TrCS7RzdUtaM9vBEYOKWXpCN/E7ekHGXe/Zl/tYXY1HODu2Kt0ukNktIq4lpTRREM5TyhXyavF59MBQ1T1tKiTaxN3ssedYEfjGEONz9EXvZ+c1lV0UTkBq6ehURQphGTm7wd8BafVRt7ZyHDdIww03cemxDZW2/3UKYet8NmO3WD8gKM4WeVZG+nlmlg/Vzg30myt91ddLW4WzhH57Uwqw3IrT4tdYJnypHVRtd2hhbdkruLUWctoVCsJZYipzi++OJ7w9NaLVpxNCil07jkHqQEjF0tOGaF/yxVb/3lbHvwI/N8l/4EPn6GPaj7H9Zz5Od89856qcT7+AYsZbyrMjPB+AAAAAElFTkSuQmCC", "gui/spells/enchantment/berserker_rage": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAHlBMVEUAAAAAAAAwMDA1BwBAQEBnCQCQkJC5HADExMTZICDiPDQQAAAAAXRSTlMAQObYZgAAAKBJREFUeNq9klEOhDAIRLUUR+5/4QWnxshKf9bsSE10nlCoyxvaa20E1lLtZ6BfgGVPEwBLvqYSAG5+BkgoQir08ybhtrkdEs2bDCnMBiGPbR4JCGgGLAxQrEHqKhHvCdEVXw+TNPDrr0neCczOwgz0K4AjrkpwTqEqA32RtQbYZtkFBlFm4DRlAvjlMQMOpUn+47ffem/NwxfjfPTb8oI+ihoIS2N6qBEAAAAASUVORK5CYII=", "gui/spells/enchantment/infusion": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAJ1BMVEUAAAAAAAAwMDBAQEBPIACAgICMBjiQkJCTRQDExMTTawD+6Lv/yGdh19JnAAAAAXRSTlMAQObYZgAAAKdJREFUeNqtklEKxDAIRGsS6dR4//OubCyhq/4sHUJJea9OID3eyFXnXAKVaX8JQ3VOrH1PBFWxmFIIKkYGRCfSCoX3QGcmDNm7iURYnJmJIDM5A5zzd0QyAc5NINEggLC5CaHiwaEjqXDuA+IE3hz6exf8/F4oCHxzADLiZbGHUFz37kcmuLFRVVH/UeyHrISAokBZ+ru/fV1x9t6ardZ93a/2OF7IB/LBCILy0scPAAAAAElFTkSuQmCC", "gui/spells/fire/fire_storm": "data:image/png;base64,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", "gui/spells/fire/fireball": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFO0lEQVR42u2XaWwUZRjHn91ut4XWuvSUqrSwlNIuN4imEALxwFiChFgQmlYFCaEQyiXI0QSQqHjESqsS0A9oUIIGo1HxAFQsiQqCNhhFE0REqEUF5eox+Pib9PmwJISZJsZPTPLLOzM78/7/73O8k5Wrh9jR0NCg/xe1tbV6WQMMl3AvLIOJMCIoWhkSfSYi+mp30bWMI7ifDtkQBvHJoEGDfBgwZsA82HKD6M5+os9lii5GPMq9RBAI2HkIgpALCf+VgQgsv0b02K2itdmifbjOMMGgjT1hPBQERKcz7oIV0DfOmMQxevRofwaCcBfs6y+6MVe0yCZLghzoD7PgszTRLwtFd4/k2T6iP6eL7iFK68Ki3S1CoU4bMIE3Cf2mPBOHgOV9KnwN38REj1SJnnlL1NkBL4ieqxU9vVp0L8Ynpoj2sEj6T4GJPEhI3+kpuigXYbvfzSKTz2+fstr2etHzCLccRrwprM6RJG07GtbWRtGzc0S/Gya6mQiV2AJ8G+gF5SFymUy47V6C5TUP8QkJol+VIXocLsCpYYwV6pyfps7Z29U5na6tB0RPVYs20jV1QebxayAMD3chhzAp2VoMCuE18vo5E36bJfr3A6IXP0G8+Xp1Wuaq075CnbblsAQj96hzIklbtlETvSlgTPf2qoHiRHKN4Gzy9kU2OeTFEeGOl8ZZO9YHyT2t+FshYa/CwPOk4deh6rQu7TDg1Lgj18vU+aVInW3MRXHG3Ah6RaAUscdTRbcjsKtE9MRCt6etJowUqAvRlkMQXgkfuynIglkIL7MoMF6YTgS6qrNd9OQk0beZO+plwG2ZUaxwDSYarhP94WYzYO5vQ/ixDNEDORQYk7Y9gfhBOBVQ52SxOmcqSAVGzjH+kaNtx3lmo2gTe8hhDNzitw1zYCH53xklJaRFrPfvgy1uitiYfixj8tVEYB9paGY8mqUXj2ciHtX204O1/c+Qtu6nTuaJ7qeTXqZos/0WYQSGUjQ1GR09HI5LQx8i5Kbq0BhqYD3iTUTgJ3r/ddHW3ZwfEr3wEa35CuLj6RRa+D0WcTfvJvuNQBhiGJjCakuIRFeus7iuYHwSA3tGIYh4y1ZENyBWg+h8zun7fx7lvJQiLRB9l2cXwDTey4Sg3wj0gwVQimgd3XAnY54wETRi6K+xiDzFbjdT9Gg+Kx3H9VQgKu33cz8TcftGpEAXSPW7E8ZgMTxtrTcT8XWMY6GOPP4eQpDx2EDRrRHRufy+I5WUsP9/n8J5D9EPeWaDkPO4VQdsvNYrBSVQAGKue0IlIrNhLytrjtIFCNe7VU1484XUwIswBbrBXBgpJh5HMtzU2c9xAMrgIBxjZbvpgE0UVbkVaw4sgToMDrGQxyzsCXEmkiAPVqZ2wkCire4leBZWITLeotIFQnZezv2BtsKAISaeDhMtsg8l8WFK99EFIVvdZGiEaqviIVCD2BwmGm75zIZcMdE4whadUthcwDxsx+8XiVZ5pSAD0mAAPAJrTUhs1Xdg4I08tuoCJqcGxrjFauEvgij0gincmw+7+vLhKmMDy6eW3MV5GUiyQplsDICQrbTSJi8O0x1Qx3b9QRFVX0zVs+GsjmA6g1Dz2yTEq2FVZoeJtUQtz6sN00xsMsRMPAL9rRBnwI0gMBjWwyKoTMYQAmswsDRHdALXMUvbzDTXhEXAayeMWLFEjMS4jUkuQzUsNYNyBYZa9BZ6RaAwroDEC4tGlfW+eGJ7ilcKpBNkw3CI+n3nSing75L7g4vr0OWSc7u+0rnnu/H35Ophx78iQ/vBjegsWAAAAABJRU5ErkJggg==", "gui/spells/ice/freezing_cloud": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABelBMVEUAAAAAAAAIChQKECUKESMMFDIMFjQMFzYNFzEQGDwQHD4QHEkQHUAQHUIQHUQQHUcQHU0QHkkQHksQHlESHk0SHlMWI1gWI1wWI2cWJFoWJGMWJGUXJGoXJGwXJW4cKngcK3ocK3wcLHMcLH4cLIAcLIIdK4cdLH8dLIsdLI0dLoEdLoMdMI0dPpIgOH4lQZwmP5smP50mP58mQJcmQJ8mQKEmQKMmQZsmS6gwMDAyVLkyVbsyVr0yWb0yWcAyWsIyW7syXcAyXcIyYcAyYcIyZcIyZcQyacQyacY+csg+eM4+htA+idBAQEBCk9BLkNBMkNVMltVMmNhMm9hMnNpMotpMpdpNl9ZNmdlNnNlNn9lQtN5Qt+JQuuJRr99Rs+FRt+FTrdtTsNtV2OtX2OtX3OtY2OpZ2etZ3Otd3Otg2utg4Oti3eti4Otm4eto3utp4eyQkJCa6fbExMTG8f/I8f/I8v/K8v/K8//K9P/M9P/M9f/O9f////80DSFFAAAAAXRSTlMAQObYZgAAAbpJREFUeNqtUv1bEkEQdndE1wk8szpSUW49Pc0vuLQQ7/DEb8/wg4yCwi9Qk8qyMuvqj3cfOBE7+UnmmZlndvbdd+aZnaZGyI/6cl4BkLoSvzcg5QFgXQDeXIIwv6eEXgZBOc0Iif0HQD2tI+NIAWUqA1EyioehjUgGlyTOlUAolnEysRDc6qGNcKO0aXBDm1KlVsEgI+Fww+Aj4ZG596Xxpf3FMW00FLV7JBkorQJ8QaV34fiitHl5ebIyP7Y2bNuDnX6Q3RLoC6r6bO7Ccb46zu/iavZd2to1RyeCXS5DlxLVzfSb07/f/31zPm8U1nfsvb0tI8YnXIbwZHRmbT5fPP1zdvbl8KiQ37GtLdOIRLnL8DioDM28TOZenRx8+vUxk8++fWaaaqS7+8l1k4itnSPPzemVws/i+vJ2QtMHn0aSKsPqHIBiO+d9idcfcskXvQMd/EGYqSJdM0mQuclDRsLUVanF7+9HxmpHzQmhyH3KI33gIWoIiMy7DyDygXAA0UIK2AxYy1D5Z0YRZc3KWpqI71w5BMqIYAD3iQcAZa+VQ28P1TQ2fu3PU6l4XKiwil4fhWtqgFwBVlNlLq7WanEAAAAASUVORK5CYII=", "gui/spells/ice/throw_frost": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAACB1BMVEUAAAAAAAAAAAIAAAQAAAUAAAcAAAkAAAwAAQQAAQsAARAAARQAARYAARkAAh8AAwoABAgACA4ACBgBAQ4BAhUBAhoBAhsBAxIBAxYBAxoBAx4BAyEBBBsBBxwBCBcBCRoCAx4CBCECBCoCBSACBSICBSUCBiYDBi4DBygDBy0DBzMDBzoDCCUDCC8DCDgDCEIDD0UDEUMDE0EDFDwDFkQEBzkECD8ECEAECEcECTMECUQECUgECVQEC0UEF0QFCUUFCUgFClEFEFgFHFEFHVYFHloFIF4FImUGC1wGEmIGI2cHDF0HDWMHDWgHDWoHDmYHFzQHHXQHJHQHJW0HJW4HJX4IDmgIDmoID3AIEToIEmIIFVgIKIAILIIIRIcIR4cJEHQJHHwJHjsJImkJKIQJL4kJN4cKLXYKNo4LEkYLFjsMIFoNG20NKE0NK1gNM3wOHXoOJ2wOLl4PMEEXSWIYY5YZUX8dVpwdXn0ePmQeX38fVG0fXHofYoMlU5UmVIApQWYpapoqP3UvTokwMDAwbZowgLAxbqQ8XpA8d6w8jaRAQEBCpr1KqMFKrsZLt8xNnbxNrrxUk6lXxtBYl6xYvM9azNNbztVdg6JeydJ609t+2N6M0d6QkJCl2+Wt5uq06Ou86+7ExMTR6e/R6u/W8vTe8/Xe9fbk9vfr+fnv+vr1+/z///+nL2V7AAAAAXRSTlMAQObYZgAAAVpJREFUeNqtUmVXQkEQ9QF2F2K32I2tmNjdCvqMJyp2FxaYKNjPwm73R/reQT8xywcPc2Znd3bvmblz9lqYw57wpjcACKyp/w9wdRGwmwYEOCcxQdyCBXCSm4lK8cggiWvh37dRT+481mTAAEG69/hpD40OC4xJcnnunCAif0L7dYMuChOMOfCEueL+Juro6hXpZNnQmAHF1Lz2/eET3Z5vUSVuIIcGavUOfb8803RFKTRmVWv3Nrr+OKYkksYUqAI5d4B0s297Y2wCVCBnlPe6LiktDwT/wrKsd+FEOVAu3ZfDn5UztXK21NlWmycrIqAWosm1y2lFmpAgElOBCnbBimXVYkcMe3biAgB+1vruaLXv75NxiwifTdVwpj1WUV7hQ2RdFF5yNn7x7aEiE5r0iI2MCzFcgRx4ntFhVqZUbW3LNy17Rwc2wbfQazRqNePMMvhfygQLM9gP1GiGukCqRLsAAAAASUVORK5CYII=", "gui/spells/necromancy/agony": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAOVBMVEUAAAAAAAAvLy8/Pz9AAABAMABBQUFgSABycnKAAACBKMCPj4+geACwsLDDwcHDw8Pc3NzgqAD///+2JPNWAAAAAXRSTlMAQObYZgAAAQpJREFUeNqtkusOwjAIhd2FUiPVwvs/rAeIMWOZvyRt0+V8gVPY7R/xuo5HAstlrAeAiH4BLKrKcTX7ANsXYFUR7AD6GaDQ77uAaONcIgHZA+i9AM8EVJhZGAnSR8mA9Mz3fedlNHw368Uk0odOZK6P0zMJHuAReosqR8DMibBBRtiqdHim9TF69JLZdRYQpUQbYw6RfAksqRSTwUwzAuCeTxnSZlaY4bEAqtAXdYT6nKPVYSk0HxllN+HarJTw6EZpImdagTbdIwCq407ZeyEBaNQ8mjTzVpEIdFFleCoAZNdB+Am9AGgNAnJyuFHx4GroSVA2qgB89dtfRpZ4bNu6YmHn+nziuP0h3htYEjWizF1KAAAAAElFTkSuQmCC", "gui/spells/necromancy/regeneration": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA5FBMVEUAAAAAAAAABQUACgoADg8ADw8AEhMAFBQAFxcAGRoAGxwAHh4AICAAIiMAJycAKCkAKisALS4ALi8AMTIAMjIANDUANzcAODgAOToAOzwAPT8AP0AAQkMAQ0QARkYAR0cASEkASksAS00AT1EAUVIAUlIAU1QAVlcAWFgAWVoAWlwAXF0AXl8AX2EAZGYAZ2kAaWsAa20AbG4AbW8AbnAAb3EAcHIAcnMAcnQAdHYAdXcAeHoAeXsAe30AfH4AfoAAgIIAgYMAg4UAhogmkxUwMDBAQECGzEiQkJDExMTp6en///94WIqQAAAAAXRSTlMAQObYZgAAAWNJREFUeNqtkmtTglAQQDtAeaOw1B6WkZkl9FR6F0VPvcb//0HtxAAXG791Zi8zzJy7u+yy8B98z2eaCcxlbAgWznwhw6VJG4SGp7ARJoVg2YoWXQZhGB7hA0tVwaaOzykIQwJ2G6vVEjU2Cbh+ek6Sl5iIPuCUgsUK+8GQnJiL/i6qFGzW+CVNtQQIPbyyB4ctzu+SD9IvQfP5HkcBDWX0sMMIyIU/c1DscYOkzwSBeMi2V5RwOeBerhdoiOjAuBB6PKBNIbmiYw5KhJkMmBnA57YqPI8G7VKo1TtEaOFLSLVOAXMXBZmAcH3abZqTbPphFL9lgoZXLgFzFx5CjJbsaUrySEDLdYwSivYhETlD9lmtrHuRdQjhlgduRufHbKJsyxAsXLZ9gjMuOEHw/vyTi9AEnx57O1tr1Gxr5jMte8ml3mADYXlmmyUK11U1x54rmBQlppPJeCwhJ4v8VR4L/8APrChRW4+fwSoAAAAASUVORK5CYII=", "gui/spells/summoning/call_canine_familiar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAANlBMVEUAAAAAAAAsBDYvLy8/Pz9EBTxGIxlhSDZwBTx7Z0aPj4+hgl6iBUSroH/DwcHDw8PGw5zXEUQPq1E3AAAAAXRSTlMAQObYZgAAAO9JREFUeNqtkdtywyAMRFNsLpu1Gvz/P9tFjFsa8Ft2sMayjlYYHp/Q617PDnzdalsB1W4BQsEy/4D9PwBYE+4Bq6pn3I5QXQH5HfjuCWqtRhLwbHawLnYHYt4DQK83AMTyHCDl1AzWQLWLIPPiN7M1ImtGIvL6N82J5Dazgxn7jKblQRGgE0n1FaCSlpi0vguqVeYgVncRglpTk1yUvQExtj0K0Hsywr8MI4qyQPC6dgYRZXA4YohBGkM8BqCI8OboS1J9dFB6lhKlK55qGfbgyHH+6lB5PqigTlf06gTMukY8933btPT0daUKjw/oB3kPDxrr1hYcAAAAAElFTkSuQmCC", "gui/spells/summoning/summon_dragon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAeFBMVEUAAACiBUQAAAANDQ0SEhIWFhYgICAhISEjIyMpATMqKiosBDYvLy8zMzM5OTk/Pz9EBTxGRkZOTk5aAjBfX19kAjRpaWlwBTx3d3d8fHx+fn5/f3+Dg4OEAjeJiYmNjY2Pj4+ZmZmiBUSurq60tLTDw8PXEUT///+LLzcdAAAAAnRSTlMAf7YpoZUAAAGLSURBVHgBrZH9chMxEMOT5aMpDj2FphUcLdCldt7/DdGqTsNM+RPFd9bu/k4eTzbW2Na725/NdmwuShf98FIdDIw8T3/fX438/PVhWfvu+PR03PV1efh2k2N3/93Az+DIkA6919b7obaRjCsDxxgCCln70KCvsikg44OBT5SngAKlYUvteGcA6pNQW0MzmoOUg69TPRZBnlL+BCTUSKmur7kSQEDASXMB8qDPq4AUi1KSlVBTlzXYVgC03KhzDbhWV5UAopqhIVnngTKB6rKApHZE3Vt2DKBMBGowE+Sj2mgWigwmXhMiM3JkVEN41azeBWDWCcGZ4EKMAZ8XWb+WICE1l2o7oQAjjXAE9KgsXRIkEFNNT7wFZBCQhPIvYJtp3ypBWwtT2iT/WwYwP7bsXChASsYtgiCaCW0s4jaoufQl4xF1A01ebmGLx8j3Bn5E3OU8FF5SQ95FfDTwHHGNHCSk83skriNuDPT5RY5X5UzcXwAzoAVP3wL/0GLg17Ls91r1eM2y2pv/oD+Xuz8RRClzvQAAAABJRU5ErkJggg==", "gui/spells/translocation/apportation": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAM1BMVEUAAAAAAAAmDzgvLy81NTU2Fk4/Pz9GRkZQE3BiYmKAgICDK7CPj4/DwcHDw8PNiez///8XvnxcAAAAAXRSTlMAQObYZgAAAMxJREFUeNqtkNGygyAMRLsIBpbe+v9/20BJJ50bHjrTM6ije9ygt1/w2HN/CdhyOCGzsU2AFAhsGQuZfh6X8y002HsEqfkQndAwKUMgrcmNEBipZMngLDXhbwqWX9clpLTmN2kb07z3q2Zi4jcJkWx5L2TwH4CV15KAnVBrtzy5ESseDbWPvGwblHf/vwZQkgIIGTes55pTj1CQES+iEWrQCEYIHRII/CD4Cn7TgMleQCS4+vBPRrFvcOWhEGMj7ud5HLrGMZfd6un2A56Piw2jhJzkHgAAAABJRU5ErkJggg==", "mon/amorphous/azure_jelly": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAM1BMVEUAAAAAAAANNqIQEzgWJW0cWsQodswzQ3tKWZVUdK9UmuB8oM2Mu/SfyNWi7f3v8/r///+2zyoGAAAAAXRSTlMAQObYZgAAASJJREFUeAG9k+2u4jAMBdcnPm4+0tz3f9t7HLVSYVntPyYCgWaIAxF/voxd/FPP9bPWnP1zIp2yR2Ty2e+CkYn97R8B2d8L673P7YMAGG+FsUcXIaBCvoc9AykS7lLy3LW9bMD06HOcbYAq4rmF5ecDMdc4V8SAJql5BvLBPua5Zh85T7wEAIi+znXmURuSeAvgdeiXbtFaO9wzMLs8qFXKUds6pyawFncn7sIIeBG11sHKeriCAtpVGKXFYbVGpXTZgeMOkNpyHfUojftdoWexPYoXu8jIRO6hh6UnSmKvFPgdYA/Fs8h5jvQK8oUjcorCSwri/pZmzOslHPuJAnDpG9t33LMBoRjuQPrnbRK2YUQeyhU8CnEPpIqcZP//93yLX36IC0YxjYEjAAAAAElFTkSuQmCC", "mon/animals/bat": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAASFBMVEUAAAAAAAARDAknIR4sIRs0NDRGPTtHODBOTk5cS0RfSDtnWlNvUld0cLh5+v+Hd2uMjIySblubdWGieWSiemWpf2izh2+3t7cQtBvaAAAAAXRSTlMAQObYZgAAARlJREFUeNqlUwFuhDAMm8ldDpacRhjt/v/TmcBUiUOg01yKktiyahU+rgHijEFMZcAhP5QpVkUdcMRX8llZhOKF1zkMW20Wew8MYclvFnXnAeWoCWL63izAtRmUCLQ0IoIsl4fIAfHnMJf4vJH03JzcghGjncGsxANUAsjojxLWDklFTKKLwHsPkFeZovEkZjETWA2PahBlN1PZMi2cdj36J3enVsLQkkNhEVW6atKL1U4YkQptMTUIky8Z8cO3ZavtmsGRmYr7HXd3UWVPtgELzbkD8KwMu6tT6UTNx+fotpT76wUFHDu4lFXjWxCAFnk4AQ6+D6SNOjey2wH5Wi8x20NAIdwXv8AZn97/AlYccy+4Upy7vJPzF627DIIFXqo1AAAAAElFTkSuQmCC", "mon/animals/giant_frog": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACWUlEQVRYhe2XYZXrIBCFv/asgEhAQiQgIRKQUAlIeBKQUAlIqAQk1EHeD5gwENJtt33n/dk5Jxtg4N6bm4Fm4Td+4z/H6Zv8+sLcjwrIxL70DOD+rRBNvOJYSeWKpR9Y8SX/wdBPsxKABDjwwWKtIaU7zlwhqJlhuP4tAZk81kR0Dn/JTO6y4LjmvClX/IyQTYD3Fk+s4MAM3JKa7agiLNmtN4WcpZFSJJglg9pMcgNmUyYYai4VUul7pEhfro+mBpwDaxdcumZwTSx3aZuuDdqNp5046461CzFesxMCmtgcIZVhLUZflped6JWuIWQR1i4A2Y0ixKRijAj6Qy4UCUNfoN86ce76J+cyeUp3gFoXQDKdAxO5UCybyFed6AVsIoyZMma619dhsoimFibV1+JMI+JQyCOLVu8txkykdM9bNKmsoW5JyE5MNGKhzLmX/IBv5EDl0ORGgUIVcyvjcyGS8UjrUq6VnRMPHWAGFvbbTsDlqS37LXqlOiJrBk7sdsHWmtXd0IpIBVCIobqjx0b32PJ+NeSuW8CmuD0FJS8iZLwXKMJEXMVdRcTXNuDJR6qlLSyo20wIINu5dORCGmldk3VW5YsIEXAqv/X1bJeJGjzROtCTJ9o6aAnrQ6gY10CgtRP21s/ARa2MjGtF50VwGAtYt4RRqrWAyD68IhTy0VqdUzj1g0QUAtv269Qehu/6qWsL+QCvdeA58vEaiambbZWQAd6+BgL6C/hoXp4r4Jbjd39ALLhj4Gf+Xwi07zjA7hyJDzFO258fxjuf54dH8TvxjKAd318aSwCUTN3BXQAAAABJRU5ErkJgggAAAABJRU5ErkJggg==", "mon/animals/hell_hound": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAVFBMVEUAAAABAQEQAAAwAABAAACAAAD/gAD//wAAAAABAQEQAAAQEAAYAAAgAAAwAAAwGABAAABgAACAAACFhYWgAADAAADAMADgcAD/gAD/wAD/wMD//wC17+DEAAAACHRSTlMAAAAAAAAAALfnUqEAAAFNSURBVHjadZPtcoMgEEWt/cgNLWSXUYz1/d+z9yJxmKneTCLhnF2WHw7nwZ7hEk9LmSY3XPB1KaWQ07jiSwHc7VTAtmIBCSxdCBhQF2bpTBDt+PUd0wX/HOCaPyXgolwwmYzT1qJKP8Ht9lV5zpnV+uw/eHGW3ip3p6DoeXRgOQzkDrhaRwpMNwOhiWfU7jG6kZvhvRPo54wfGjEa4/zi4xDqxXKCZqcRQ9AwRwdoWxWazF08ejVewmwpS0ocMHsCkuagjsa3bLOMYMF5WQzgQc7sPWA5z79zdg+hCTQiNZ93gZsmbjqbf4h2YS5onNCIKSQawJJjResD4hWnEMYxAJgcS1oaXynkb15uA8ZxHBgJzL2GTx1hgKuica7f7ke0B58q174aaNHzkgp2Sl6mjremz8cTbQdL8bbujTaS3EK3y/935rHhHLacvPF/hXAfVgovujsAAAAASUVORK5CYII=", "mon/animals/jackal": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAATlBMVEUAAAAkGxBBMR1INyBZSjJjUjh6Wjl6ZUd7HCCIcE+XhmKmfke8l2AAAAAkGxBINyBjUjiIZD+IcE+mfkeolW3Gt5bGuJfHuJfRqGv///8qiTDeAAAADXRSTlMAAAAAAAAAAAAAAAAA7Uh4SAAAARpJREFUeAHVkNFOwzAMRUtLB4zeXLu3g/z/l2JnVVaGxhMvHGnZ3HMqTxn+CfN+PgKY0wMPA8Mc3h4HNLzB+EtQDFaOwTxP020aQa6Ft2CaEEzzLVil1R3z/jZgRgK9oEnubvFSAJBGc1ov4HL4uhoSC0unsnhq/oUIfzGFSdK7qlj24sRtu3xSYitEkaq1FrBcl2D72AhVee4OJUUg5AWkP59JwFmjaMarU9XRLrkFwDhk4arp6SyUp8tP8Jo/C91d6YFCuPB+f+Gg19QLaGAVvvtYB7lj3FfDhaAHxhYQrUZSkfQg/P7Xk58BAYQ/oq4TAOo+5mUZgPG5++U0oPpugyziyOIQdJ1qWK5fOzH1ncegkxNw/+hv+AKbhhl82imyygAAAABJRU5ErkJggg==", "mon/animals/redback": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABvFBMVEUAAAAAAAAQFBoSFx4YHiYcJTAfJzMfKDUfKjcgKDMhKTMhKjYiKjQiLDgjKzUjLDkjLTokLDYkLTokLjskLjwkLzwlLz4lM0MmMUEnMj8nMkEnM0MoLjwoMkAoM0IoNEMoNEQpM0MqM0AqNEQrNkUsMz0tNkQuOUkuOkkwPEwxOkgyOkkzPEkzPlEzP040P081QlE2P0w3QlI4Q1M4Q1Q5R1k8RVI8SFc8SlpAS1pATl9BUWdDUmhFT15GTlpGVmtHUV9HUWFHVmtIU2VIVWZKVWVLWGhMVmdNV2VOXGxPLDNQW2pUW2tUXGxUXm5VXW1VX2xVX25VY3dWWmpWYG9WZHhYZ3lbZnVbZ3ZcSlZcanxdZnNeaHdeanhganpha3tjbnxjb35jcIJmcYBmc4RqdoVrd4ZsdoNwAABwbHlwfIxxUl9yMjpzAABzMDhzeYd0fox0gI51AAB2c392f453g5J4hJJ6cX16hZR7h5V8h5V8iJZ9iJZ+AACDDhCFDRCFGh2KSlOMICSNAACRAACVAACWAACZAACbJiujHSGmGh23AAC5AADAEBLEAADGAADIAQLKAAD/AAD///8Wn1CNAAAAAXRSTlMAQObYZgAAAXtJREFUeNq1kvdPwmAQhrn6WbXWLThBce+tqLj3rIJb3FvcOJG6FfeAv9hrEUq0kPCD17S99Hne66Wp4r8KxPKDry8sFssO+OJ7t/aH+7uryw2Q5wc3H2+P9t3Bgak+kBWO3h2O1+0RztBdBH8gvn/t9NPxtTXEcZ1VWWHwa3Uz6GF2/8XxPD/KtZamabXgzY1WxAx0rR4+bc4YWgqS0rUakDAioyjk9i4uz/XXZMQmapQh4MHnZhAwHgll9e21eRGhcSnKYA+32jAuYqzUzOJkVXhUfDQdBG6OUMxTUFdRSKtUNM3TNPHwJVAgVCPuWZjoKMlXEUJ4QgGWxPFUU7rJdVNjjpohNoAz+BFwtEIUcFPn2HBTeSTDMyg0ywi6mEpn9glDeIqaBkovcSEsdCyrZjFMMcf4VARuwd0BWw08ADUu5ImLgPfHNKFjxXUbBAEDsn/aCuAsBoi8gU4b4MVFQVbQuwRX40/AvC8u3QIXJAD+BayAuTQ40PoG63RAtdGuNGMAAAAASUVORK5CYII=", "mon/animals/trapdoor_spider": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAMFBMVEUAAAAAAAAAEQAAJAAAVQAApKQPaA8gEwA1IABJMQBROQBWVgBjSQBpTwBxXCL///8tidxyAAAAAXRSTlMAQObYZgAAAQpJREFUeNqFj4GOwyAMQ2dglLaw///ccxJFviJNs4qI4kfiviT8l9py11pXHGpHQCM1TEQ2gM68rpMaPKQeQzA+iwaRcU6K4OAqCDiMmEGcNmvaJQLFiTGuOUxGzCkCqAcJImTmCIhJcgtaLeAWImy7G/caB8zvDSYOMebDtNRiFT4BXkEk42eYHxscKBBjhxWgDdX8tyOp4k98Q68VVCBSCf9uaF60spkVkRFo7kc/v+LtkIBWE0DtCXhKn9Q74qknEqCCovni8W7rEBCiJwBpCID73OlAF6AwLLOBBNAVJioktm94jsyMuJ8DBCJ/4jlAbzVaA7L8AkDlBmSWjZWvLAK+KIH7FyH/D2JcC4tQ1NavAAAAAElFTkSuQmCC", "mon/animals/wolf": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACg0lEQVRYhd1X0ZHrIAxc31wBlEAJlEAJlEAJLkEluASX4BJUAiVQAh3wPnLiZIyTe7HvfTzNZOJxjHe1WgkC/K8RY6wxxvrquelO0HmeaykF1loAQEoJxhgAwLquQ6zbCMQYG3gppd03xiDnDADYtu2A93kVeJ7nKlkS0QQAIYRqrW3Azjl5vPYkbi3BGUEAyDnDGINSyk6JXyegiZRSDgQ+/hUBia9yVPlc9sAoRHYAWJZlkuzFKzpuL4GAS70BQMCNMSCi3yGgs9bgEjlnbNt2WHdLCYhoJ3E/BwC04XQrAclaAKXVNLj8dgsBGTrSThpAaiwkNJmR+SR+5AFtrJwz9JSTzDQp4KGGc25331qLeZ53736pgB61epoJsL7Xy92rNIrhINKOFhANINc9uDEG3vvD+56QmIYEnHM7g4n0IYQmvWSq6+y9R84ZRNQIppTatjwi8XQUhxDaRhJCOGQlv3nv4Zxr4ADAzAfAUsphEA09kFLayS013bZt1066/foXCwnnHKy1SCnpbfmcgHa8bp+U0gFYaj8C79d573ddItFKwMwVQGsduZbIObcW0vUcZdVHCKEpqchOgFLAez8xc40xgogac5EQAJZlaQRetNeEx3YL4NusagYcDyTMXJkZ1lp478HMIKLGWMy2LEuTUbu+A9fRn4zPj2TMXPWAkW8NLjuatFopBeu6noG/jOaBdV1PwUspO3Dgez4o8LfiQ8BlgmlwjhHAw8ka/MT1b50tmgJSz5wzVu/BMcISgZnBzIeFMniuxifwZbAvYACwapr14HrMXpUfULIRUXPr4OUTgEpEzZDMfMl8o4VnfyTlmSqAXetdOlf+7eKnPf1O/AGrq+8j1qClYQAAAABJRU5ErkJgggAAAABJRU5ErkJggg==", "mon/big_kobold": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAflBMVEUAAAAAAAAlATolJSUpKSk6Ojo+AWE+Pj5IPTdQUFBURT9jNxBjY2NrWlJ0AAB/RhWIc2SIiIiJOMeVVBuag3KampqfYiufn5+kAQCxsbHBgkfBl4LFxcXVuKDWAADY2NjdDA7otZ7o6Ojvhuzw8PD39/f7+/v/ICv//db///+wEWHzAAAAAXRSTlMAQObYZgAAAWpJREFUeNp1kI1SozAUhT1CzMb8mZJWsCFaq255/xfcE3bKNFAPQ4bc7+MG7kMdYFVY8wA6zK9cAjLsdviFi7Yt/DzzbR+MY4xRXvnpGFHzOEZrbZTNf+F4OuIWQ/Ltj78fVhqJbQecz2cbLXlspbmecStcHi87G5lxETpdCRixe7Zj4aIA6DddfQPz9MdIcrn/5EYfyOsjHi2pMv1+ml6NUl0tWEYqJWV2aRqMYC/y+gjZO1668+9GqDWnMe19YA6D1z1HjurlsiY/pDQM5hBy7654mSnQSp+m6TPtg684hZfjqdNaKkfhqwguYwY3HfRbp5pM4acIee4AsRiM1g2Qvqf3+YgMFlVbD5I1k75TMgcfPLEgXwU+pBTI2U5sOYVeB0Jd5tXgDnfZkWWXuZKDqQXy2Sgrrtl24CVc4+4JJLzhRPmDe4ISDdCzqPi04RSWKhqhmhUvVQUskxVqxS/qogSqTd1+zt3dP/Q+Guk1bbcLAAAAAElFTkSuQmCC", "mon/cyclops": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAP1BMVEUAAAAAAAAxCgNQEwhXk/daMClcWm13PDGNipSiclilb163YiS5scDKj3LR2uDlooLolkbouFvw+f//tpH/zqPPhMxyAAAAAXRSTlMAQObYZgAAAWlJREFUeAF1kwFv4jAUgzGlSeWd57H0///We060Cu0OI/TS+JOfBertVYhu7wWPYb1lAJ9nCOq/CNRHyTZl/UMg/llaEcO/FsFS3z8fwONTg3K+LwTGaXH39+PxnQjZo7IuAq6nAB5j+RrZdmUghklz32nLnAFXBGg7hFYA5yESFqCy5dNk70xDh8vEVcFULVXnqudOBZoEmGPXzBzVrmZFzeILkMWediNdQqtzXyfEL7Lv6JOj7JrinmLF44aQrDkLlliDBBgkgNMgUb381V/Ez6+DVDBnl217Pr8U8f4DqIAZEOD+/Cht23a/B0g7ExOcZVuL/7yX2tFmRJxwzGh1+/H1bMdx/KlPoqOAUgfavA5Vs9SA4VmyiFKbCrGQIxEeiB+hqWiVGc2garHsBRzzL+IClpZ7JTgbGWNlHPj9zjgAsOzeO6IXgJKFJfQIeGUge/ACTNOvADSGk/BbVwMODfW3LzeiN+5fxF0eF+AudpMAAAAASUVORK5CYII=", "mon/death_knight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABRFBMVEUAAAAV1dUV1doU6+9V8vMAAAAFDQ0QEBAQExMRISETFRUTFhYTKSkT/P8UFRUUKSkUKioVFRUVKysW19oW7e8YGhoYHBwYuLoZ3uAaHBwaqasa09UbGxsbn6EcjpAdHx8dOzseHx8fICAfPD0faGkfw8UgICAgY2Ug298hISEhVlciQ0QjREUjr7AmKSknJycoTk4sLCwsgYEtLS0tgYItur8uLi4vLy8vMRExrrMyYmIzZmc0Y2Q0ZGQ2NjY8PT0+kJY/Pz9EdXxHR0dHeoFJSUlXV1dZWVlqampxcXF3JRd5eXl8fHx+KBqAJRyNPR2SJh6UlJSaKCKhoaGkQiCoJySwsLCzJye0RiS2Kia2yU2/RyfCSybGxsbXLzPX19fjUS/liFvoUzDsNkLvi1/0VDT2WDT/QU7/YEH/aUv/p4X///8vKpnkAAAABXRSTlMAMWCcr1m2KToAAAHKSURBVHjabdBpc9MwEAZgx+0iNqUmUrkRVzhVDCUcXQ5hCNiikHCkgQAD5r4K//87q5qOkePXXzzaZ1c7iloTtx/Gi3W5PQtRBABR3FlciOchn8cRjKePwMtOsxxX/ePyjxf+urhJ/BFMV/mD6roQxDzUT/gI0zGy6MScury9Fg9Icfp4jKvH/QxGwfocWD6WImJ65FYKPIJ7dshOf77Plqa8cSE9fxDmnw7OnlmxJjOZXV65cx/81nxcA3hxxVo9Kl05stftoRyaDwW7vl866jLnsv6r07evfnvJawR1uHfux+aBUUnl6PCnX78fnGxsAUNjpOgb4vQFyfwihP2kh1qiyDY2HmYMzN38fwCzmdNa7ll6+mUwGHzd3I1kGmDo+5VIxNbWTykSmskm0IgoDBWCU9DMydwGAlLkAcLIgiONG6pwiagCxEXOupBKqRaAQvTXia6dSJLeHMhRKdz/vNsVIll63d3bawXJ+5sCsfvm8wfsKdsG3j45xeLZu8sClfWirqfIkUVGDDJaY8AjIBjgRUFk2NGaRGwFmnsVD9KSBzGA+gYPyEy0YYC6CAELH3ITR2JbTgoTgAoRaS2gssYAh0Eg/iX8/QtG90d5EZkYKwAAAABJRU5ErkJggg==", "mon/deep_elf_knight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAQlBMVEUAAAAAAAAgICAwMDBAQEBQUFBgYGBwcHCAgICQkJCgeHigoKCwsLDAAADAkJDAwMDQ0NDgwKDg4ODw8PD/06/////a5s2iAAAAAXRSTlMAQObYZgAAASVJREFUeNqNlNuOgzAMRDvOhaGmhCTL///qOhQVQclqhwcc5sjjAMrjIjQ9+kJd7MJf/jwbgp6PmnOeuy2Qc33l12vJuUcY8jM/c38Ii5jnZz8CbchnNMB0Y69rqouI1JqsxNVf06RaA2WtVJ3SirOfppGMEqirSiTH6dwDjCYfxQCxu4mXFvCmGERF6Z331zHBFJzI1kHEew3fgMOnA5zyTCAqHUTaLlQEcLSUwwZTdDBsi6BV9Opw7JGJzZc9QprPDwDlewXuEfTh8Ft+CNsKLFtEoXfbk4Ow1RtIFpEK4d3pe1m9A6OHHw3A7d9rAA3gB8DVV2sAa6HsAGUHyn+B2xEMYBdo/kbw1i/jsAPDWO58HeIOxEHL90vwTThVF2LT9Qz4BVyEDXCEMWjWAAAAAElFTkSuQmCC", "mon/deep_elf_sorcerer": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADCElEQVRYhe2XP2gUQRTGfxeshOAQbUQwUyhIqiWkFJxShINDxDJZrEUCNikPq8PGQuwnKa2CliJM4CqVMIVYXfEiCIeFLCbYWIzFzW727naT3USsfMuxt2/efO+beX92Fv7LOSTLsuC9D+V7W4yF8zgXETLn8NYWeu99KxIXzkoAQGUelSgAxDnEGLTWrTA6bZ2KswFAJT28UmhnEZNOCHmPyjwA2qSNsFsTmCWyfPkSe+8PkPEYc/cWKumhlGqMe+YcUEkPgL33B4UuU8mp83rWTuVIawLOmiBIKDuU8Rg3Hhc2ggRnzVwy9qwNycbGFIlWBATmQGVTweAWxs4nYNm+Z21QcVxpXZBolQMCQQCsIent4pVHo+OYkGQJXnmwfXTqEEADm9aSbGzM4fnt7eZlmK9GT/6TqaxwPtHrQifRJpfdNO0AQWmNvnMH2dsjE2E3TTttQ4CDyepsilRdNkVSR042J7+bpp1MJrRy59CwEUkplgWJU4jmUrbLdyJ3Dg2S8OewG5aG3SlQYLJK259W2j42rj63l5x0rJ5XC1/5tvOsWRUEQli8/YYft1+CNbgSqKmZo0vOc/vVYRedWlyhifAnEfi28yx8fPGUbbZZZrnQ96FjrGFp2K2ctzJYQ29q+jW479av83t9vXiuzQH3ecTNq1cAOOCg0mb1xiL7s2GYxQEYHdbmTC2Ba88f8aUU+e/jI/qxb0is8fvDLqs3Fgub/dEhv7Y+FbP68VcjzaugSjTw5PFbtAdJQPvqyugDr8dHU2Ma3bwKcnm49Wmua0oWky47TkqpnsuHwQNMvMpSuwMG03G4MMu4cA7oyVkErSjabhWBnETcoymsE0NgMHOOLQQdoRwnN6QmcubzAICZHH6Q7Fin4z39FwQKp2rmud50bkdbEbAV54HzSusd0EwnmwbSUgkKtWGoPHv8lRDMOobmydmGQLg4WGtsvDJY496xfe3Jq82RLAA4awCKFrw/OoTYmg0gcdzE1/JpPtp+F8wlYU4ol5LjRvhn/TA5rRoa4/4B1sQ+68v3FrgAAAAASUVORK5CYIIAAAAASUVORK5CYII=", "mon/dragons/golden_dragon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAALVBMVEUAAAAAAABKDw1YyDBcGRB7cIaGMgrBXAzpjg394Vz+xRf//bb//b3//+b///9o0/aiAAAAAXRSTlMAQObYZgAAAZRJREFUeAFNkgGy4zAMQhftD2C2P/c/7kqOJ1M6aox5rqNR/xyhtR/HdY3eEDf+tZuvUVtoxcJ2sn3pA+CTA1zLYVUJk/eKWJGzuIH5KU3OvgTPIlZ+P6lzLxbF2jjAASN9fn6S1W8xx0JaPBdSsJKfv4xcgIeBKjqAJTiSV+cU0/GCWSGenELWiu2ksqwuWEVvQEWo85qjVf6VY5Tca2LyEtINKCiJy0yEth1oADbwa8ioouOuWTNjBwAFwAaHFSWvEHRxA5sZjVdRZuIAIKAzDExSVXJWNA+rkY4egLBY6OrcjWrIDo8wuQCHlkQDXp/wCyhOP8uUoxLAWAJO3lN0G0Tsk356k2NvBLnly4BsrhVLNbQjXRu4LwBdsujZt9C7YHhv4MEgkcqKKHOfuCdqnaHHE8UqLRcwzPff2haLkvZAgqMnJrE+y2TZbKduBi8BsaAsiVUkxJbXC0DcF5hUNQqIYswX4ECxKBzRcvS+Q+eOZeIVKefrJSmK1Osxznz9fc2H19v0VdfN2cTjX73D/d75D7iBENlOSl1uAAAAAElFTkSuQmCC", "mon/dragons/hydra3": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAKlBMVEUAiVoAAAAAGBgAMBgAQCAAYDAAgEAAoFAAwGBAQCBgYDCAgACAgED//wAtQ3lPAAAAAXRSTlMAQObYZgAAAN5JREFUeAGV0GGuwyAMA2A6YjvN6P2v+1hBonqFTvOfafO3IDn9Gv/W64txnWYZyp3pCTgPfzohPw449fCCjKBWwqWXWRhXoPawlMpEeO+zpZqgpvvUHqct1HwfoVvjap9uqdk+w5pxto8Pa9N95OpW7pN9QBe6ha4CbZ8wQs3uvIixT0Rp9hVVYIC2z7DkbiTSiC5fMkop7cAiiAj0ftu2O2C9QPZ6IsjPBbFWCwCcJ7QCidn2XQIXfaLlCFDAFJCw+jORRYq3/v1G+ydoZgT1X7SHq2P9sE96cVfdbn/XuQiJgAP/rwAAAABJRU5ErkJggg==", "mon/dragons/shadow_dragon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADMklEQVRYha1XwXHjMAxc5O7hJ9IB04FKYAkugSWoBJWQElKCSmAJ6iDoIHzmx3tIQCCatD13hxmPaRrELhaATBMzVwAopRD+s2nskZVSiHqOz5CptVYiIv8ZAF5fX09+0zR1z+ecCQAsQIyxAsC2bY+w8fX1BQ+upom0oDHG0+dlWewsNY4nJUIItl7XFRp827YblXpyz/NsaxEBAHx8fJzO/W4Pecbv7++2p1mFEIYqzfOMnLN91vPX67Xrf0NAgUUE67pimiZTQUFzzrher1jXtbYq5JwRYzQSSnpd1yEJI5BSqiqTB1fgUoodetQnSlrjTdM0JGEZpJSqr7OCe+CeiYhNkmYcYzRwT6TXOy+60KxHYzOyEMLdWT98AOyJtc1qBJRZCOGUPTMD2OvLImCXmSdRSiHfJ36Cjj3KOdNQAXValkUJGbgaxwgGEEQQGiI9JZREO3pDAspeSSiRnPNPTWPExowCgEWGPaKTcA+8SyClRCJiAZgZIoJlWezxCQB8vKZSjEQIASJyej2yGwLA3rUpJQucUlKAqqVRFXz+6s/MYGbthbtNOpQnhFA1Iw245Izr0RfMjCSCfPhvbt8bMxsxHdmHCqgtnW72QTN2BQQ/WStY+87MXTWGBEopmKcJS84WeIkRIQQLGrH3QTj8tTz+3cfrWbcEvtbcSFtKsbIEEeuBAqA4f6eAPl8se1+KGwUaR8usldQroCq03yu4XlZ6GNTb9IC1Vry9vZkKOpallH0EBwpoAt401ufnp11oXo7Aei88gQMgIiKVzH/HzF0FvAq9BhYREJGpYhIRETFzLaWg1tq9coUQqoiQ9ggABC3NoYCSUyK6VjXcT/V+J/SXS123F86WhM90PsYR2J8F7XPAK+ZVOOwM8izwKXAzXq0KLYmmL+g0BSPw1vxECPb6ay/o/Ptp0L0WHAB+PQPYZv/9/X0CEAAXAN/Ye+FyuQxL4cGBwa34b0x+kGzPk2ifjGp3fwt61sr7yHdgpuhDAv4O9yyw+rb90JSl3iXAzLX3b+cOCULz2+KfA+37XVvXVcGrX/u9I4OWoO37c+0Ztx5eSB5etQ/7l/MEAH8ACeVqtk4t3OYAAAAASUVORK5CYIIAAAAASUVORK5CYII=", "mon/dwarf": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAZlBMVEUAAAAAAAAQEBAwMDBAQEBQUFBgGABgYGBwcHB/WkiAIACAYACAgICQkJCgKACgUACgeACgoKDAMADAYADAkADAwMDKj3LQ0NDgOADgcADgqADg4ODlooL/gAD/tpH/wAD/06////+2JnDhAAAAAXRSTlMAQObYZgAAAUFJREFUeNq1kdFywkAIRSXcrajbNGioa6it+f+fLEmdcUeb+lSY2QfOAXaG1T8EPePePOHW0GrZIdMsaLxZ7s+Sktui8NVhQL/MPTaYr//4wvtm47oGLfHL5fPDcwi0IOB0PqhATX5VSIO/AeoqGfTInc/nE1hdaqMWcDgdWFSQHw0iUoQx7UcCJkOp4qNTII/UFIZo1ixU9RdVEbXgkjCl10I0F4HCRH8mAAoBVYJwVFIAMU3Q0XPwSjDhKHDX7xhJMKrOvPpDaaOAfj5mh9E93wtbWhF23Y4ZYFUHzXEbMAkKZs2WEyN4bYRA8WYVzjol870wD7BszNlmo+Z03SBJEnM8kVzz47FsQeENfdsSte3Q1zwEOx4NtB/6UkLYl6txu4OavUpbArcvRC/7Mon1ocYRIgEjiMKYInhlPMaNfwPrjBT/ULWEZAAAAABJRU5ErkJggg==", "mon/elf": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAASFBMVEUAAAAAAAAgICAwGABAAABAEABAIABAQEBQUFBgAABgGABgMABgYGBwcHB/WkiAQACAgICQkJCgUACgoKCldl7Kj3LlooLyxE22lE4EAAAAAXRSTlMAQObYZgAAAPlJREFUeNp91OFygyAQBGDXqIgSPOJd+/5v2sW2ScpwXR1k3G/wfjm0Qc3gB3Hihf96VRJPANHMKBwAszjaOE5mniD50GwR/gymmv0pUYfMyQU4S5xCkBgLnF5iOAlETvRAkSQSJHEtFL1+LXISkJQOkBQIAh+BogNMV/kGCMkaALDXdS4ikmZkbQDMTHPGvG2f29wDyh5A2pg5gQL4CzJf4J7kukMFjQCXFzBrAPML7pwyqKILMgFFqnVHEFyTcvWA2gXMOQGPY18ALPvxcMS+3ADclh0OeJ7g9C/gzsC+iuPof+AJuOv3+w/YqxhasNTgfdeKK+0v4AtsSg93ExVmXgAAAABJRU5ErkJggg==", "mon/gnoll_shaman": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAANlBMVEUAAAAAAAAnNjEzJgA9JBxANRNXMitgTx1uQDmAaiaampqgeACghDCtkhbAAADAnjrAwMDg4OBzZydlAAAAAXRSTlMAQObYZgAAAOxJREFUeNq9kNGugyAQRMUiy/Zuu/r/P9sDwTQi5L51ECPMcZiw/Fp//wG6LO42tc2R6dR/v92Z+xR4+uNhuj91CqiZHlMA7ceBbznRxGQUsZcBYGY+JcxziiYzAt8TWgoxvggAIsrCBrZJBXKOrPojWnXDTkRI10FormVLsUtNt+5vVcFH6+u1ruv1IlSbjTgAxdg3uNi8aDFS7cegxBBIuTg1Ig8jsPArQVQIN8AoG0F4mHfApF4Fimi7A9r8EIKoAPQEARtu0QYxiKibJzECWvAZ0QEhqMoX4FsuQLHxC9Bo4C5gQ2f1AFuBD9/3C2j+nkQfAAAAAElFTkSuQmCC", "mon/goblin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAApVBMVEUAAAAAAAALCwsODg4ZGRkdHR0fGRUfHx8jIiAsKSgsKigvKCQ1MjE1NDM7NzY8Mi49OTg/NzJCPj1GPThIPjxMEgxQUFBRR0FcFg1eXl5fX19pGQ5wXVV5HRF7e3uFhYWIHxGIIhWJiYmKioqUJBaWJheXJxmYmJicKx2kKBmkpKSpi36wMSCzLBu1tbXDw8PFMR3FNSHNzc3p6en+tlX+v2j///+x7O0pAAAAAXRSTlMAQObYZgAAATZJREFUeNrdkuFWgkAQRvskU5Etqx13hF0LgdKUWqje/9Wa7Uemrj1AwOHA3LvfDJy9+I8HgL+51QpnoVxma7UODzHuAaW3xkgGNogJrSItAY5U+xgTnC98Y1TpXctFtIejT9aKPogY8SkLanxbChYeFSSjLMkVQx1VMEy4HwxeXaJTm+KU31+p5PntZVWMlNWWcSKwEaNtXGJGRnHNOOalCkaSmNTc1exr/KYAe0cwUzuyqZ1yeGfsedV7Jxw7Mw3nDS5w0AMNN0xSXXcqVWm5E4Sa903Qc4lQXD11Xbdbz3NI7SACCPfJ4mFZ5fMqz0SofI/jD13cLrMqy7NsjOjewnU2m+STSxoT4v+aZk5QQUUQYgmbRgQxNowzxjdH4xAXJCEg0SjO35uKEEapuI9N+bPocPUXYJAbG2C0BSUAAAAASUVORK5CYII=", "mon/griffon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAAlwSFlzAAALEwAACxMBAJqcGAAABzRJREFUWMPNl2tsU+cZx3/Hdi6OQ1LCMISLfZyAQBPtKlEoW4fiZaFsoh3dyrVSSUJRUVVt6aatu3SMdINp25cObd2l3YbD2Fr2pWzdRasmcLgExkUpkJKUBOc9zt3ExPElsX2Oz7sPJilpbh3SpL3SK1vnvM/z/J//c3mfo/C/W/Ku/8p0hyxTCN2979WwlJEgMtaHuH6ZmfTdDUBe9v8DPT1KKpkgNRrjHkBIOdyFTNxCG4yg9YXxN11CphPIZHRKILYxwavnTiAtORx7448YRobysnIMPYUtJ0/ORuO48WgvWigEZg5YcvEdPYqqqjSebkJV3Uh9FDJplPxiOaZvDIDywCcrJcBL33qR1tY2li1fRsY0MfQ0hqGTb3fIWUHY8kDm4j99FqEF2b9/P7W7nwGgproaoQVRXUsQbVdQV35CAooyIQQXmsgYJi3XWzl+/DjLli+nvMyD6nKh62me2LJ9uqSSciQMlhwa/vAmQuuipqYaUHCrKkiZBSKzEfAd+f24jjFF8sWvfxUFBYmkre0GUkoypsmy8jK+9uXncLuWomkCoXXh3fj4h4FI0XEN91IPDUffAMWC1+tFCA0UUFUVt8tF7e7d+BqOTHBAmaZs+NmhVzBNk82fr8JdthytS8N/shFQUD1lCE2jZveeMR1SjkbQuvvwnzqD0IKgKKiqmt1uNwBu11IUW+4Eu5YP1aoC8Pxze2ltbWXzZx/G7Smn8fRZ/P4z/Kbh6LhSgPrvfjvrffu74wnubzxFTfUu9n9vH9W7duHz+RBCIIRA0zREe+sEZ21TpJLy6i9/LQG2fWEj2IMI0cnrvgYUFCoqKtC6urMgTIP6b9bhLl2EpgXxnzl3B0QjXsB9x3NfQwPI8dhPG4JJZeV/6zAVlVVoWhDR2Ym6bAXkF+NWy9BEJ77Dv0N0tKF6PIiu3qw6xXKHJTfeCi9ut4vaZ/bgO3J0Snuz1rb/t9+hYtNKtJ4Y/qYo1Xvr0Lp7s7R2vI94/yoetYzO3gFEsIfDr72K1t13Jw8sgER1LUFd8cCU9iyztbaKtdfR3vsr7uP9iJs30EQAt8uF6AwgAu00nmvmMxs24ikrBzND48kTuEvn4Ws4gs93mPqXDyA62hDv+qfsrLN3t4v3o4Xs1LwUxvvIarybtiN6QohAB+LqGUiPULn9eXbu2MbB2gq8O18AxYrqXsLWrVvI6KNIw6C5NzOlPdtMxmPBazz69F5ef6EbdWE5ZByItmZEzy2E1gWyEHIhmUzTHgiw4FO72Fdfj2laSKZTLCxyoCdN3mlNTevsjCFIWRVqn36Kmh/kgTUHHLn4//k2IjgIMgcKcllX9UXWPvQgJXOKSCYTrFvnJWUYOIsLmFuYw7xCG6sWWqe92KzTef/kp1dQVfk51qx+EBQbSjyK1jsI9o+hupYQSUQpnVfEhkovKVMn12rBkWej5doVUtEQJQUW+gejeOZKyooNyooztISoB17+SCHwzM/DYUlw/cplHq98mGO3e5EWK5aCOYhgELW0lPvsCUbCvRiOAgK3QiwsmYOeTGAk4/QnDJwFEIqM4rRn+KgDyfiKD9/mS1u24UgPcL25iY2rPRTmRhCBm6jz5yE0QSRuUESYVF8Qpz1DV8c1jFQMqSdw5uuEhhI47TqhWIZQ4r8E0NN/m7Jig51fOcB9eh8dLZdIxQZx5lkQfQEw0hBNUnfgNS40+Rlov8SS3AiWdJS+oSShyAjOAoOW/qz3AyPT3ODTATCNFEZaITYc5+a1iyiqhVUlaQ5euILDUYiCFRLDYBqcOHsJa3KQNe4iFueOAmaW/jg4HUzr/UwMKH+7kWEwbjAvH75/7ApzA73oQz3ML7AyMhpHLbAjwv0QTUNE51KLYLHtFooRBcBZ+IFxpwNaBri3TiiBpGHQ3RPicmAIPT3KAruVG+EeiCbBSIHDwEGMvtAgMpPl+tD5rPy9MgCg/L0dSuzwjUcgY+q0DVkx9BR6KkGpHcy8JNh1iJhIRYKps2ahOeYtzsLZp9jZGMiCcMDVARiMZcjoOiX5BqlUglPtcfw3k1BkApJ/i1EWO4xx2UPnPwCxagFTNiPbbBH4xSYIJ+CV8wAZnlgJmXSKnog5bsgvTAmweaXOmtLxMMu6ddlEvBcGJCD/tDV74Nm/3FUdZoa+qEHGNCddag8tkiwqlJNuOqcDFhRMYEHOBEC+tQN+9RgMp+DGUPbhz+tg03LY9NikCVIC8odVsOXj0B+X/Kgq++Kn52HnU9kw1O2B++fD2wcnzqCTPs3+VQ2xFHQMgWcuRO5k8O0YhEchHIPBkWxOjK0fPwpProTeKFQdgbWL4Scbsu+G4/BeCMJRGExAZIaQyObmZvnnHch967NeXbx4UU7xvThpn9uT/T158uT4s9O1yK6urtlkJzIghGDzm7B+3zvZ+yA+LVzl7ina+uwFAFwu1/iB9Yehv79/xgrj/2H9B8WogiseIW+EAAAAAElFTkSuQmCC", "mon/harpy": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAATlBMVEUAAAAAAAAAT0AkHQcwJwlCNQxLOw5cSRFwAAB2XhV4ZReAbRmRexyrj1m4mmDEpibMv6TRr23Rr33YwpDfvAnfvCvhvHXhyp3mz6Hm17mYJcimAAAAAXRSTlMAQObYZgAAASpJREFUeNqNkGFThDAMRN2zEIuBs1Cp/P8/6pJeyeHg6H4ombw3C/TlXwH+4F1nxpOGKwF72gYnbgIe8Y0LDChs2wbm2DiXKty2Gz6uBBGpDaV4Aw0XYjXKmwnWKWchUmCWViA/hEBDBCiwcHaD3ISoqmU7aC11wfhaSoGSGA+twr4oqIaU1mmeEw3jvQv7+4KGKaUxpUlpxCvhPYzTMk7hIQD2mS6ARinLslYDBBJM8JtGYdYQFDDgwvFDX/OqGgy7QMMEG8kHee1QwSH4pZIPQkPwBOBc+mGIkUL8VegjhbhXXAiIwgp2DFbhpHEiEZ7kEuHEJoCCxv2hLji26B37fFdQoAGcOIk/ef02Os/AJ8Aj77PHC3Lb5za5wNNAbhWw0UhLXWVDFmffZ3EPvwSi5FEAAAAASUVORK5CYII=", "mon/hill_giant": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAP1BMVEUAAAAAAAAoGhUxCgNCGAdLS0tOMyhPMyBQEwhkJApmRzFtCgpzTT13d3eBMA+fa1mfpabMj3rgpIzrvK/9xaM6gY8dAAAAAXRSTlMAQObYZgAAAXFJREFUeAF1kIFy4jAQQ6vadQjdRuzm/v9bT8KE9IbjOeOE1Rttpx+/APToegNwXbAsuvBGUKZzXRb+VwGvS1alOpjEaz9jsGrfuTDk4d8WJBmfIypHXCvUFEz8zveUkK6oSmamP3Cu1y8LWcI5tWuvxFNIzyPj+ztSQrhAnALdykdBBGtCHAUPI8a4p2lPfj4EZ4OaMnyrPsfd4zTAu+C1Wc73UlXq5yEEyc9wJamY0mPYTU5Bi4cEMkKarGDcV2YWZkPEpwa78dgmwooFuLrg8hKHAThPC3pLiHSiawptCjwaAo2Zt9tPmmit4UOlGRaiKtDb5XL7EpfLpYlVQt4bZIjee2vOb81s69ZRRoJBXzedr5+bXzrbtqKynv/stZttnTiWgCw8CyiZfe2Ku55Nnx1H7Ib6IyM895k8YzekF4ajGUuTcIJMC45mHBEQpxBkEpjVQBjgdEA1BJ5E+pwCWJVJvHL8BVEsjsfoFZh36V/RqCC3FZtRXgAAAABJRU5ErkJggg==", "mon/holy/angel": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAY1BMVEUAAAAAAAAD7/4PExYlLjYyPklKW2thdYhxh5yAj52NbSKfTwSkdV6ksr+phzavr6+/AgG/Xwa/n0LJjnLPz8/RkRffAgHj4+TkoYLmrDfrwWvv7+/xw1Dy8vL332P7/Pz///+45LgwAAAAAXRSTlMAQObYZgAAAY9JREFUeNp1kwF3gjAMhHduZBGtMI0dCHP9/79yl0B96p7Rpzb3cblSfHsqAPH9qo/LOAL/QZgVrPrlMoKNYrjTS2fWwfXhROQMXxfc9I4rb2DcDJsTHXgB39Uj/OKFcRhocS6FC0dQddUtK23P++G0P/MHS7V0K1DMRFTT9nMS1vS5TaoiFskjQtgRmWzqs00T5e9oBgBzudMksgL0S8rWmhNxvdK1qUCjXBKwAJY9iU/Nue8zS3wVOw/ACBTKAl0AgRD5vQEehkMFYMq+Z0ZAOIPtSIkSWxAHzHJeADasApzQzgfqaHZf1+vXjgA8RbEKdO08z4DS4XjkLhdCfuJIYQStPbbQ5BkygeRDDnMbQOwSXswZIU0YEfRsC5W40XFqEFkBdYCe/lAEwM8AeCfzAkgCi9buUOqpv2sANn3QAh5+AawCGgDPQ0m40HUh1ccXqamAphCsmlfg5pD0BuAOUJUG2YGYgCcAKWnTgNWIKLyMOh6uj+Ud8Dih0gSSgPXybyoiSV/KdcZrnfXg/gdlQyfxRmiVlwAAAABJRU5ErkJggg==", "mon/human": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAP1BMVEUAAAAAAAAAFkMOL3AgICAqTZMwGABAEABAIABgGABgMAB2Xg5/WkiAQACWeyCgUACldl6zmUTKj3LlooLyxE2MGdmqAAAAAXRSTlMAQObYZgAAAOFJREFUeNqN1FuOgzAMBdDeUhwwNjFm9r/WiTtoVDWP9gpCJB85Vj64vQWRWz84tn07MKqbFYIu2N3dtmMAHv6QbR+c4aeJD4GZDEYoMRFCR4BUSUjLinZ74kxKOWfyhsBpxMzxKtmJ5nykrFweMm8CIY0ORFIBIBrgAqgA4oZFkLrASh1AWtefNaUGiHL50FqSCEXgTSAW+ptBKUB1na/AvQOUOQcwwwhwgJbANN0B3KfJ0AHzE8wTPoK2wPwRXDPMVf1boAsii7YPQP4HuVXXrHwBLvu6/xLBy64Sz1S/gF+4KAwJF+cSAQAAAABJRU5ErkJggg==", "mon/iron_troll": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAM1BMVEUAAAAAAAAgICAwMDBAQEBQUFBgGABgYGBwcHCAAACAIACAgICgAACgKACgoKDAwMDgAADcunOEAAAAAXRSTlMAQObYZgAAAXxJREFUeAF10AGSs0oIBOCxZWifvYHc/7QPYoxxa3+srdHtL0DNOCtyjEw9xr8qlBHa/eF/mkc8n5H1VyLij3zomannU6wOQuZvsUcGKbFn7KIg3jp4xn9VhyjgYN5EBiWR5uZ8SBCV+gbazeYEdu6sk4ALvIBrpxFzTmOxbTPiBgYkwzZ9zg3cUE5IfYkExti2DcDmPcAgz28g6z79awk5YaCEC8gb0FNQ1Kw5zIC8AGh9MEAgwdkfSt53KAdF0Dfz+jCJOoFCrxkJuQjMBg4s1xL0BoJ69ux+C8QPwLGESwClOStfmBdIAa8+DYHqsDTwEwTlphpr6dabWOVyabkGdM40sUCAXsDOHZTvO2OY0RY5WC1+jK4jr7ZdJterObWiQD+dn/fBXFcaXgBpJ1CE4gAiV1u64PyAGME478qOfEkRr7jATz/nrp13Sc46bqD+u9oH9DbL+AUshDdY8wIH6Qbh5whRve4RNzgmuAocr3KWHd+1vOt6P/L/ASq7EYOwZ274AAAAAElFTkSuQmCC", "mon/kobold": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAZlBMVEX///8AAAAFYCMfAy0hISEimi8mJiYpvTwxBUsxMTE04ks1NTVANC5ERERHPDZUVFRZLglcTERiYmJxPA1ycnJzJ7N1YlSFRg+Fbl6LUh+mfmuqbTa3m4K5Cw7HmIHMa8vtKzP01bBVwNRBAAAAAXRSTlMAQObYZgAAASVJREFUeNrNkuFugzAQg+sA6+jtymVZm4TSMt7/JWfQJrES9nsnRUJ8jo0TDv9xMC/8wT8AXC7YwzifIZdxlw9DSkn2eRqS9z4JyhjC3ffPu5cOJT6Oo0+ePIkUBVM1VT5xBilngFOd/UDe7Tq8vnVCLg4oVWSHjpjcHU94sl8iTs5UOLFpjg5r3j9mRdNYeKEiRNc4VawE1z4Coi5kc5ZDMCdda1g7xJuqaLY0JSrM0N4iflXMKpCcjZwCHJDz83fyZVwcYjAy66/YVA3RyBcHxvYFgfFCLZjVwKNPW4GFwCZzCSpKp1mbORqI1LWi+EOqa07unY1RdyUHEtfMAibU2mEbwa2OjBlYZmuxACrqAp+Bft8rWt3ySSdV/Dy1G/9V6Dr/C3aUEyEO48SeAAAAAElFTkSuQmCC", "mon/necromancer": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAMFBMVEUAAAAAAAAAAAckKB4+SThFAABTWU1wWiCIYU7JycnTl3voAgH5zVf+/qT/wJv////wGAsTAAAAAXRSTlMAQObYZgAAANNJREFUeNqF0EESgzAMQ9HKUm2aArn/bWtSFpRJUsHuvzBDHrcBj+ngxLxLfwEx7Qs5EdCyLFPA9/Keg79f2PcyASBQwKEAE4AcCVDuB9BAtOQueRPodjFJirAk975KKcTsNNZK/HY3NpF9Na/P+roK7GV327K6i+ZR67PcQHEaV22Ko8drL9mvACStjR4pGrgI5MtzxogAehfhOTUxuEvPRxQt+xS0PgVtXaATdAXCdWQOAb5gZXQBDKuCm8EGH7jv3p0k2ui9LgnnRHZ+8nLmev4DOT0GUe+RiTkAAAAASUVORK5CYII=", "mon/ogre": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAP1BMVEXvyGsAAAAwMDBAEABgGABkOx2AAACAIACFUB2KUDmgAACgUFClb161bwDKj3LQ0NDVjADgqADlooL/tpH/069l/2LMAAAAAXRSTlMAQObYZgAAATpJREFUeAF9kuGO4joYQ/FSGLzjeFN33v9Zb7+0rG7EwqE/Ip2DFam9TGDn8gFk+9nwyedn24JPA7sP3vtvbvyO8TawNyfCW/97J9Y/C0C5D0wKrzqR73/u+yPKAmbvxKIHlK34/wlSXuZApuLEmD01Kmmc7ST462uYTFzER+FngUgiIJaWRw3tWDhvaACkCrtyAqDzDBwClJwdV0JcoNTCWYjg8EUVGMN8XlNMKPv0tgDq9OeGtUg+kK7A84oDUNKyUNIvSbxeoZiYvsXWl6+vhTvLcm2gOb0P3NqjisHSbw3EHLTeH2tr5fdjaxhMA+xtPX790W9zgNZaZ1+5FuydbfJVjP+zrfU8uqaBArSayIaVco9nX0GyisAIHL0MyB4edZReBnS8gDPW+ODmQCJxrlE7c4CD6XzyH88yGFL+7wv6AAAAAElFTkSuQmCC", "mon/ogre_mage": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABGlBMVEVmzDMAAACq1StgvyCJ2Cee5TVSxSGv8DpOvyNu0S5IvCFTwieK2zNCvSFVxSd82C5UxidRxSeC3DJCvSRozixQwyZIwCZLwiVYxyiA2zKG3zRAvCNIwCVEviRIwCV72jIhrR1izCuk7DdpxC1ozy2EyjSH3zNTvyiE3TJsvy+U4TFevCp11S911jBUtyhHtCUAAAACAgACAwAGBgEssyAtPg0uLi4xtSA6uSJEAABGRkZs3iZuoz96rUV9WEh+AgB+Xl6FeVCKUDmR3jCS3zCWrlKes1ShdFyhqVujdF2jdF6lb16wkmS+AwK++kDA+0HC/EHD/ULHj3DHmWvKj3LUs3jWoXreBALhoIHlooLxjSr/BQP/QAf/tJHoG5laAAAAAXRSTlMAQObYZgAAAbBJREFUeAFlj4eS1DwQhPd/B3LOOQzwI3AdMDBkGhFgYBlL9/6vQdvy7dm4t1ZSzfdVS94s8h9zcD52fIEaj/2634xzp26ev35ixQdhNE6fvHrt0p3bR/4R8raWUgbhzOUb3998u/J4yT3t1b0UTuPsxVuvvz559/PRUvAUKcqWwtF7d7/8//zVD5lx8ezb8FIcw/j+07fPPn+SQyyW4UxENgjBhQ+/3r+QHXaAhqqiGOAfH2we/v5TdjwXd5jDh00x7MJhkokHex1qY5QSlSyRIDvuni3UGR1bUDyFtwYpxA41SqrZPSgkGKfWhMgKE6HBAE6uakphusHDhQHhiLlAVHk6EDyGAnhEivA0OCIv0W5oRsliSiEH/xRUNqJ54jSyRRg0RypRkmcFBZn41OFQIPmQBFSZcwoGsIBrSQWwvq8jP3Tod13NtZqa1b7vOqExLyFvBkOuFMbMuXZdzqR97VRpLAViDlvDJCy5qDah549HUeLFGw3a3kcBCpHVhzrHFJRXuIavhQhQqFKNRmDF4Q6TyrFVB1YF5D5Mm4wIX3AKgJlMbQZmzpl55fIL/gL8kbW7kqSskQAAAABJRU5ErkJggg==", "mon/orc_knight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAQlBMVEX///8AAAAEAgAiMTkuQUsvLy81NTU7U2BQUFBfAABiRzpiiJ1tbW1+WUh/AQCYsb6kdV7JjnLW4OXf39/koYL/AwKl5AhJAAAAAXRSTlMAQObYZgAAAUhJREFUeNp9k42OpDAMg89TJu5iuimZ3fd/1UvnhMQUdAZVivxhU37+fAhDp3kW6CLxHz9EFeLeBVpzslC8a8LPz/71K379Pp19z+lC9Naf3J/P7mytA9eOV9/3/bXv7K3d3MYjie/Uq/eWl+PiRxI9q/t3W9N3zID747H2nvFrIeIGYKHW9e0vIScmX4WeUFkoLpI7poRSyPDhkMWkSwmqUREhcoGZ2+xvdTN6kFlTkqgbPvyo24hwLnkbAHIUTu/J5dXGKlIlHZz2AY1gGUgPl1iSABkHgXBSBIs4SLIgiZAOgBIAqvjIMh/EZwfepaW6B2UmDQvTs0RutHrIquWJNK++bTUPey+YPjsEahIYGkRgIqAYwf9Ua0gz4E4zHES4rh0UDtFDk58dIg6JY5h2QZ0jyNkPd/JIBcM5AdLpIrjkuP74t9Nf7hsQmDWiu9YAAAAASUVORK5CYII=", "mon/orc_priest": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAtFBMVEUAAAAAAAAAPwIAQwIAUwQAVQQAXAQAXwUAaAYAcQcAcwcAeAgAfQkAfwkAhQoAnw4BQwMfHx8fWRUmSRYvLy8zTB0/HwFITylIXypYRjVZUjNaUzNfLwJfX19iRzpkVDhvXT9vb295U0B8WEd8XEZ+WUh/AQB/PwN/f3+AW0mFXkyMaVCOZFCOZVGPj4+UaVWZb1edcFmgclukdV6vr6+/AgHBiG3JjnLPz8/f39/koYL///+5NbERAAAAAXRSTlMAQObYZgAAAW1JREFUeNqFkotSwjAQRU2KLigxoqW+QlR0AV+gRkwp//9f3hSlpi3jHaZ0ek42m2334ggkelDnzheF+Id7HxlRdd4IToQ0OFC69N4vU1d6TcOxS71PwZldW69i5bxfeQ/OFY6NyWSyQgGxq03risJN2O7iydBiuUVEO+9xSZkXvq1Fl/TOX5iB0WuLIb6Gxwdvr4whhJ9A6hXsfvf2/fEDfMFulK/XIuLsOOkfPT88BW55NsgHuYgE5uSwf3Fjx2OLzD4H60rAfu4Lx090//T66p5xO8vn+VxUb9kx5heEfvfk7BJzEKN8ZLdCyfFQSt1RWpPEfXrnuaqAmgL/RkrVIaIMgsVGf3sIV5kZ2VE0NWWJxsAhkDRmmhlSBIZFTUFJacgoCJvUuFRaUqYyDeE3cQEQrDdKtwjgEOhHqEpEXEGQmaYgNAtQ2CGcIwiaWnokNB8LtUNOBYRwEkKpBoZgjJBhFKCIafnmomz5N0bILIRiMkOyAAAAAElFTkSuQmCC", "mon/orc_warrior": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAS1BMVEUAAAAAAAAPAAAPDw8fHx8vLy8/HwE/Pz9PT09fLwJfX19iRzp+WUh/AQB/PwN/f3+JXkSfn5+kdV6/AgHBiG3JjnLf39/koYL///+ir1nRAAAAAXRSTlMAQObYZgAAAS9JREFUeNqFlOFyhCAQg5u7XRBBLVxX3/9NG6Sduys4jTPikI+Y9Ycf7wLF5VIodhz4xzfDhQukBhRUdT4tfZjZQ8vJoc9PRc2Ufkpl1BV7MdvNKtDsnliWZacPXE5xHGVJ6dL3scbH6HHha47UlHVIgCd1yrTVR8MA+PIyKbVNwknQA5/iaeZJmFBSRDdBFMlK+SwxdaOA7XEXzw4id5CY8eICeSfggjAhOwekfcNLupW0zSCw7usagsMHNnu2AP3CROgcqp89zr0nUDtz7+zAq5ZAfJ0DQL3fZxWl/KbEuzkJyC3XCLkJzcGX4gzCCMnq0PQHiGXTGqEpYkQgsThV1zEQ7AewMHoHXGj77WEQ4H63HQlQ3RBvQO+vawPOrHXl2ge4dqxF9N+pqv8JfANiwQ/bhvGIugAAAABJRU5ErkJggg==", "mon/satyr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAM1BMVEUAAAAAAAASzA4UYBIgk/8zMzNu/yd2AACAgIClUjm3t7fCCQDcaUbsZAD/lWf/sI3///+zXOquAAAAAXRSTlMAQObYZgAAAQ5JREFUeAF1k9tuhDAMBRm7wQTnwv9/bU22D13We6S8MCP7iCjbW3hl+xZOj1znVwPvbmcpx22QcZvTitstMJNdMH+a2VrBbONT8DGqYwHQMbIl3b1yR0Uzrt5bU5U2Ws7lkkA3rymP7ypDZq35z2Ks+ZJhiFODRySbPgfUmKzaogWZINoqaDQIIfKxXTUwLYrOZt6d5J6Vy9ucw4P3ZI2yH2E0x92zouyyH2aGuSV8Cy7W/TsXEdZwM08FBA3ByA1EUaU7CubOJ4/g3lG2MAoPvt/cvPsSCqXwKLi4gy6h8OCvARZ4CQs/BTAHstvmlB02Vvf05XHtNzI38lcaxks4eMv/GfcpZzlS+pec/QLKGAm6cXql0gAAAABJRU5ErkJggg==", "mon/sphinx": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD8GlDQ1BJQ0MgUHJvZmlsZQAAOI2NVd1v21QUP4lvXKQWP6Cxjg4Vi69VU1u5GxqtxgZJk6XpQhq5zdgqpMl1bhpT1za2021Vn/YCbwz4A4CyBx6QeEIaDMT2su0BtElTQRXVJKQ9dNpAaJP2gqpwrq9Tu13GuJGvfznndz7v0TVAx1ea45hJGWDe8l01n5GPn5iWO1YhCc9BJ/RAp6Z7TrpcLgIuxoVH1sNfIcHeNwfa6/9zdVappwMknkJsVz19HvFpgJSpO64PIN5G+fAp30Hc8TziHS4miFhheJbjLMMzHB8POFPqKGKWi6TXtSriJcT9MzH5bAzzHIK1I08t6hq6zHpRdu2aYdJYuk9Q/881bzZa8Xrx6fLmJo/iu4/VXnfH1BB/rmu5ScQvI77m+BkmfxXxvcZcJY14L0DymZp7pML5yTcW61PvIN6JuGr4halQvmjNlCa4bXJ5zj6qhpxrujeKPYMXEd+q00KR5yNAlWZzrF+Ie+uNsdC/MO4tTOZafhbroyXuR3Df08bLiHsQf+ja6gTPWVimZl7l/oUrjl8OcxDWLbNU5D6JRL2gxkDu16fGuC054OMhclsyXTOOFEL+kmMGs4i5kfNuQ62EnBuam8tzP+Q+tSqhz9SuqpZlvR1EfBiOJTSgYMMM7jpYsAEyqJCHDL4dcFFTAwNMlFDUUpQYiadhDmXteeWAw3HEmA2s15k1RmnP4RHuhBybdBOF7MfnICmSQ2SYjIBM3iRvkcMki9IRcnDTthyLz2Ld2fTzPjTQK+Mdg8y5nkZfFO+se9LQr3/09xZr+5GcaSufeAfAww60mAPx+q8u/bAr8rFCLrx7s+vqEkw8qb+p26n11Aruq6m1iJH6PbWGv1VIY25mkNE8PkaQhxfLIF7DZXx80HD/A3l2jLclYs061xNpWCfoB6WHJTjbH0mV35Q/lRXlC+W8cndbl9t2SfhU+Fb4UfhO+F74GWThknBZ+Em4InwjXIyd1ePnY/Psg3pb1TJNu15TMKWMtFt6ScpKL0ivSMXIn9QtDUlj0h7U7N48t3i8eC0GnMC91dX2sTivgloDTgUVeEGHLTizbf5Da9JLhkhh29QOs1luMcScmBXTIIt7xRFxSBxnuJWfuAd1I7jntkyd/pgKaIwVr3MgmDo2q8x6IdB5QH162mcX7ajtnHGN2bov71OU1+U0fqqoXLD0wX5ZM005UHmySz3qLtDqILDvIL+iH6jB9y2x83ok898GOPQX3lk3Itl0A+BrD6D7tUjWh3fis58BXDigN9yF8M5PJH4B8Gr79/F/XRm8m241mw/wvur4BGDj42bzn+Vmc+NL9L8GcMn8F1kAcXgSteGGAAAFiklEQVRYCbWXzUtdVxTF921q0pbESFKKIo3PGgktRQKZVGjVVqQO6qCDDGwQEhrJyDh1kJTE+BdkmlINIdi5A6khbRIQQyY6kDSihtdQq0gVMRLUgbfvt33rcN5F46gb3j1nn4+91v44596X2N6S7j1syT7j2WHtP3B9doFvPH36tB07dsxev35tnZ2dNjw87ABzc3O02T0xuO9vbm62U6dO2b179w5aX2IsvX79ut25c8cNdnd3e5vP5y2Xy/n40aNH7S0k0q6uLnv16pWtr687eZyYnJx8Kwl54+B4urGxYYADjLGFhQUfwwoErl27ZhcvXswaTfGatQg2WKv+0tISXWH5uB7vqFNXV6eut4A3NTUFcAYBn5+fL1knJSbKGN6LSGVlJUOqC/pB3g29Yqetrc0g8+TJE2+JBn1yOjAwsFcKSrwHGKF+EBFxZY9HiACeVVdXe9hZByBjAm9tbfXtQ0NDtCXeNDQ0+JzCjoItdIjQ7heFQIBNgCIAAxiDM8aJGBwc9DXFR9rT02Nra2uuAirPKURSwBgtshcJCHgIb9265aC+MnpABHCKEkLUhaKAQcCpF4Eo5CIiU3F0NEbrEYAtZ7+vr88uXbrkQIAiH8/9EU4EcxBhHeDUi7xnrY4ffYgAyphkLxJOQGwpuIcPH9pPX+Xs5nef2O9XWnwvHgIOKfrI+fPnHRyA8vLycOyYO3PmjC0uLtJ1AViRyabBCXC8CCGXEJdO00C5pfN52/lh1Vo+y9kv35/13JOCmZmZAI51wOVlDMocoDiHbVqIZeVQYeDG9PS09ff3W21trYc/1/W+1X5x1pJvtnz9SNmnDjQ2NuaX1IsXL2xzc9MqKipseXnZ57a2thwIG9wJJ0+e9CgcPnzYtre3XT9y5IixbnV1Fbs3efg9AFPyipDXCz//ZvcLfbx/9Dxv88lOuKKnpqYcmNwr/8q9cqyCROcUQIjoEC2ENBRuR45y4ilQDtnw4MEDu3/5W/u6o8WSupyTaEl38848YADTEgEkvjGVDuWcefoI6VPfBwoPT0FZWZmHj1AB0tPSYGt/L1nF9qbll9es4oP37McvP7f5Qx9amqYOfPz4ca+XmpoavzGfPn3qNgSALX6kgPzzriBdhB8MpSGkQIxm+i+o623uo10vb/y5U9BXg9cUK8K1zcmRx4ARdi61iYmJUIRaT4QRpSGkQHnz2cKD3EuIAucfI1xM/ND5AU4qent73TNFQIDSedOyT6952XYCypsGAZQ4+L+7Ot5S3fwwBjBAqgXAiAC5Rri60RGiEote0RBI+GggLwie54uA6g/9teNAzJ84cYLGhWJEb29vt/r6eo8CE1VVVeHUSPcNhQdrISbxCEiB5ZVfx6V6+yjZfUHJewZXVlbCmmIxuQ4JLjV5zWBjY6PP6WMFBVsSEUj41OI4IYA+/2fFf+SZMCOx9+i6B549e4aqynYPFVFSJULFLymPlm8oPEo+SGBGeLhyESoZcEggeCiPeS9QO3pDQuLly5e+7ty5c3b37l2bnZ11nUfxWzLo6sQEkgLDtPiqDSRERlHQRm5E5PHjx/6jrzck/VhIQ0wgJhYT8D1UuIRvBAnpib0fGRnRVFLs+FcS55ywA0LEaLPk449a1UAw1tHR4cdMA4UWgAQy1EBcgMW5sFR5571y9erVMK7O+Ph4SVoYzxLQ2pJKDYP7d1I+aCRv3rzxI6lQK5LoKkStzRJIYYmX+iIqLCS0aRRyk0HNyVh8m3Les5IB95TFBBycPFMHqnwZIfx4EBHTlH/OBSXqUAMHSKoi9OpXyLIgnAzNZQ1S+bHnhP/27dthfdZWdn+IAGxZTEuIi38sfX12LjbCtYvQcr+Pjo66rj1Runw880h0hBj3nGQW/J+qY/8HCy0nmR8mQJsAAAAASUVORK5CYII=", "mon/titan": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAQlBMVEUAAAAAAAAAamstkJBgGABsb4hvv793PDGgoKClb16nrLq3YiS////Kj3LQ0NDg4ODlooLu7u7vxjf/tpH/zqP///+Unxl2AAAAAXRSTlMAQObYZgAAAYFJREFUeNp1kQuO6yAQBN0Q80kAj3fM/a/6evB3n7IlEVl00YOd6QmM6W/wXpb3/N1wVz7/Yfg9pzCM/0Y5PwWPN5ZlmcEhQFpX/Or3LlAwTMhpbSnhvjoXhQXGvFBoLW16CZqh1ReLuBbeIbWk2yY4CmKNWULHzHIuE1IW3bRiL5Bca+24BHw+KeeqqkcFcy1Kf54jz+fPz8+He6JyNhRRlQjkGCNP7gK3Ko0yAT3XzDiutXJ0SytHRNlUTSC9IBptJY05vwEFtQoUE8IlMDp+Y7WxMq5ZgjcDbbCSxB5kU4YQ+D94gNlBo5KAMQRlGARXTtIp2CUOkO6GlBrChKqSS78Fbg/GQ0KAWMOd7+9osUkBUAN3/qT5HnovqnIJHEz2NITSfelFFFfe2vj2NEx0wTnfi8WXkHSjka3DjLa60P30FERFNfOGoyR053op4WGImAAjEbujBx7Gy8DAnruNgHEK9SWvjNOQLs4HGHcBwUmHEe7zkvWldQjTN46Cr+k/x2Qb1WL4/V4AAAAASUVORK5CYII=", "mon/undead/ancient_lich": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAQlBMVEUAAAAAAAAAAEAAAGAAAIAAAKAAAMAQAABgYGB3NBmAgICQkJCgoKCwsLCzcTDAwMDQ0NDXnS7g4ODyxE344GD////2uQp0AAAAAXRSTlMAQObYZgAAAUhJREFUeNpl01FywjAMBNDsSmrtYpw4pve/aiVCcHHE4Gi8LzvDB8v/AZb4zAOf19bw8O9E8Pu7/ZyiP3qrGZ+AG+8noBn10sD7u6Gs+8oZbLctnYA7aZNAivxs4J4oc0U6b4A1rasKZnHDEX+Ra1HyS4ErgKqaEfRTe8MVtEdXZQjt8tmwPYGJNKWQuYpOgH6ICqQKVSj6IVASATUHRhMzUtUEGD9zp19Hg+ciaogd+xAbRVWEQDw1+qClXAAWB71pjqXsJjjB6iAKFuTacmVUQTmBuKaKeVlQkDYA5CgQewMZIARfQD12E6tQBriDT6BPEAJHPgAi5wtoVCDyARYsB5ADnekA8YjkrIiZAOhBgCo6CRT4keOeTaVygFmQvbdv+pIj/wAAWu/49qHkjBn4pMTIgVrLyAconjuIiKkUXP74GG+NbfkDPqYKs/WhsUUAAAAASUVORK5CYII=", "mon/undead/flying_skull": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACkElEQVRYheVWvXkjIRB9e3eBQ8INxxWYEujAlKAOtCVwmUNK2BLYDnAHhMo0HYhQ2VxgwSfZay0rb3bv+/jYH2AeM48ZgP8d3QNzZKN1Vk8UAIgxIqWE8gwAIYSHibROkBgjlFJQSiHnDABgZjBzJXMhsorE7xbjIQT0fV8JAMDhcAARQWuN8/kMpRSenp5wOBwcgL9bEnDn8xkxRvR9D2bG29tbDUPf99BaI+f8MIl7EGutEJEQkTDzzTsA8d5LCEFSSsLM4r0XzAt1Fr9aBhEzjuOxxrt8kygYhgFEVD0AANZatJJYJOCcAxOhMx1yzjDGAACy1ujMh95uiBHVMS34szSAiMDM8N5Daw0iAgB472tPRHX3AOop2YRAMR5CQIwRzjns9/v631oLZq5Er49pC5ZC0GmtobWuSadgv9/feCfGCGaG1hrGGAzDADToYNEDwIdLvfc1tu/v73WXSimklDCOI5xzSCnBGHOjix8TeH19xTRN1QtEBCLCy8sLnp+fEUL4ECtzzQ+bgohERGSuV0qJtVZCCOK9F+ec5JwlxtiUE5ry9iXpzIrrdDphmiYwM3a7HVJKVYhKKWit79ppSkTMjOPxCKUUTqdT7cdxxDRNtUYUEa4Jw6pyHEKoyv8sMmMMUko1J+ScobUu+eFbO00iLGSttV/iOQwDcs61lcLU6omHbzJXqKTK+S+1oXy7Z6dJAwvoSiuXlhKeloy4BYEb5JxrvbhUxbteXqOBa8ye7VKgYoxfUveWBMRaW3d53RejlzoANGhs9a14t9tBKVUNXt2IH123zbgxRi7H8HO7R7h17DKBcgdcGtfQbrA6BDPz1u6s+/blB0RaSMza+qlYWnf/rZ1NU/Ej6/8Ddk2NCyjv9PQAAAAASUVORK5CYIIAAAAASUVORK5CYII=", "mon/undead/ghost": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAFVBMVEUAAABQUFCQkJCgoKCwsLDAAADAwMCxxeeXAAAAAXRSTlMAQObYZgAAAIZJREFUeNrNkkEOgEAIA9dF9v9PFp0YDli8eJB6m6YNi+PT2ccKNRy13BrHDDJbx3bJdId7fJ0jqDstLx3W8deEKR3r3FLylZzXfLiBDYOj8sZwkmqCwaGkCB5N4h6ZgLtmsF+qbjqzi5bCM4Ntq+PuGvq/gZMlb2bkkaI5HpGBAw/Tuf4xB/HmAjlBXRorAAAAAElFTkSuQmCC", "mon/undead/lich": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC20lEQVRYhaVXUbHjMAzcvDkAhiAIgWAIgWAIgfAgFIIgBIIg+DEwhDDQfVzlUVzbTe/tTKZNbEurlaw4C34Hbe6XTw34BQoARIRSyh1jGmOsN6WUu+su+DJjqgpVxXEcSClVQiMQEVJKlTARfeK3a1BzzkpEehyHEtGQABEpM6uIaClFRcTmT0nPoKpanaeUpgQAKBFpKUWJSInozpouLAX4+fnBvu+3pfz+/kaMESJSf0MIwH+qoCklzTlrSumOlCoimlJSEakpWNf14zRcdsG+7xAR5JzbsYtzU4mZUUqBiEBEAAAhBFs/s9ElAAD6eDyw7/tosRIRiAjneeI8zzoQQkAIAaUUhBBARDiO4y2Jr9lg63xdVwBAjBHneVanIQSc5wkiqs5LKXjOn6bkLoFL02Fm6xXYtg3bttVCBFCVMVIzEn/aB96ROV/XFURUc5tSqs5ExDogAGBd1zrP1CAiiIiik46uAo51jdyiKqWAmSvRGCNSSkgpIcaInHOd62tllA6vgDIzHo9HjcTnt1WJmWuh+XGfCiNuijzVuShxSYGI1AYDwBrLRQGbF2NEKQXbtlVlgH/18XSglrZt25Bz9tuzwqdgYeaXaH1B+TEzJiI4jqP2Aw8jZYXa67KfbMMuvEojPPsBALzUwgsBH6WPulWmrQ2rF1fAi6mUc76Q8LilgN8B3qH/bf8brHkZ2jbfJWCOfIT+tGPRtiRH6bDnvRNTS2CxbdRK3sKnxtLRI2ZzvHoeL53QG/+UQAfLc98Dg5dSlwCA6TnPnPnIJ8Snb8MhASMxM9RG7l4+Lx1vhHe7YHHXFIM0aOf6iMAUo1oJIbxsv4bUnMCkCNUcWMSj1n0XPQJLSsleKp7ti3xtl5x1Tm/f30yLsON8AaBtg+o1pd9CmXlUPMrM/kPkcnXWDQsQuF+EJpsycz2Gt93tefQCM1sKezbePzRnnfH6TTDoEeqbl5sz9PMXC4QaN+cDkFgAAAAASUVORK5CYIIAAAAASUVORK5CYII=", "mon/undead/skeletal_warrior": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAATlBMVEUAAAAAAAAPDw8fHx8rJh03MCVCKQ5FPDFPT09TSj9jXFFvb29ybGJ0SRx/f3+Pj4+fn5+lZye9AAC/v7/Pz8/QhzrQrjzf39/v7+////8Yt6vyAAAAAXRSTlMAQObYZgAAARdJREFUeNp9k+1ygyAURF1vCaD1xuSSou//ol2/aicSDiPDuIcFf9i8AdJUQOj7gErem1nFQD9NU7KKMLUptKmvCM/UPqtHpJD6O5rPRp7Hkfk3al8pQPfBgEoQ0YePZQNZcw4qw5d30aEg2LI/mw6P18+AQgHUsqjwHIjgX4L9BmCDsEHRgNO5c8KW85ln2zYjnYKykhi4Zr8K9sK/Bgu8vq7CLfCQG9bXZ8XOshyYy3AIF+A8v/DlHRoERSHvfEfiIkgoCLGLzDkvDYZL7qMnMUZPQTMKN3DORw7HDIUTRODWFgolENhMKG6LizBiFwPIVYHtDRjHkoA542DMFwGA4cQW4227YQZZ3Qy7XGDlsDnqPznHzi8AJQwpG8sSCAAAAABJRU5ErkJggg==", "mon/undead/vampire": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABs1BMVEUAAAAAAAAAAAIBAAICAgcEAwoIBxMQDycQEBARDiURES4SESsSES0VFDQXCR4XDikYES8YFjgYFzkZFzsZGDwbGT0bGT8cGT8dES8dG0IdG0MdG0UdIjkeGkIeG0MeHEUeHEcfHUcfHUgfHkkgHEcgHUggHkkgHkogH0ohIE4iAhIiBRkiIE0iIU8iIlIjIlQkI1UkJFYlAhIlCSAlIlQlI1UlJFYmETImIVMmJFcmLkonAxUnBx4nJFgnJVooAxUoJVooJlwoJ10pAxYpJ14pJ2AqAhUqAhYqKGAqKGIqKWEqKWIrKWIrKmIsAxgsLGstAxgtK2stLGgvAxkvBBkvBBowBBowLm4wLm8wL28xL3AxL3EyMHIyMHQzBBwzMXU0BRw1BBw2BR03BB44BR84CCU5BB89BiE/BiQ/ByNABiNAByNBBiVCByRCByVECCZGCCdMCSpNBypNCCpNCStOCStPCixTCi9UCi9VCzBYED5ZCjJhEkVnDDhnDDlsDz9tD0BuACxvDT1wDj56gZ6PmLmZo8WzuNC4vdTBnKjHy93gVOzkvsrszNftzdfx0dv73+WNX05mAAAAAXRSTlMAQObYZgAAAcdJREFUeNqV0/t3y2Acx/F9MZ/UmEx9jUg75jJCXYcVMxs1l9al7qRm7nGLy9DHfbIq9ZD9yZ6qnia15Bzfk5MfnvfrJOfkedLxv0NqOiima6ZmkkaxXYvppvSlppkxYNqf1sy4N6gnyP1EUZ0x6/sSXIgUE5CSuYCojkKlMsPHMUgRoDj89Vstc337YJHmz9E788XS1urOMz8Svelcmv7ten743Ey1dmpbb2JlemMYEC3s1Nendh++Vs2dGMCuYwnDWBDsvjyZzaf0u2sq1Vp2GcbvXTIOzQuCWblBT+kXppaPVo6uBs7fvmEMMQWA/LVUH3deocdY0ZfMDuDF5NB3PyAIuPnwftnLMGMRJ7N4+eT5TwkKfEDn2aM3n3eUGOBMEphyhStDvfy0/Mm21zK6ubQXRz4KVwDU2iNHLby3x/rRfWDJlcs4/cFTgKnVHVd4b8f2rIL1GKNXceeLJ1xggv4Cckh43rt9mzctth5YnMMt4QmabAJ1hqkOXh9c19+Fsxb3YYQEKRD6Emrl4hYwLAuMPwefAArthrpYAaqHxgDUtmVs11tPVwu0C5uJFGuCtq4AGgBNMNefqW7cANGnH6rETqj/BmsvW/yJFxFmAAAAAElFTkSuQmCC", "mon/undead/wight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAXVBMVEVHbGwA4OAA//8BAQEQEAAgAAAgIAAgICAwGAAwMABAIABAQABAQEBQUFBgMABgUCBgYABgYGBwcHCAQACAgACAgICQkJCgUACghTWgoKDAYADQ0NDgcADgukr/gADZ4jWxAAAAAXRSTlMAQObYZgAAASlJREFUeNqt0t1uwyAMBeBtJjNg8CikIZC07/+YNdq0quRnN4ObiPPlyEK8/fsC+COf4qmA+TbPcAbe3Yc76QCHBS/TGbgsBeMVjid0V4d4DKLWiFofDQHGV7aWrTdwAEqqiRMXE2AXFF+TbC4xwH6BT/dcOflCAXYBrvnOmXEHgCw/YVq5csbYxAuBJfoyOaX1bdZa+VL8EuEVOOc+1TDMX8OgyDvXgRIBjFGaq2xFhoycdO8EyMgMqSaLgQJtLwsCOW6CXRiFGNiC+N0QKYyyd0CxTXChcdwXEVuO0bQGErEBKq+clYBWQdQJsFatubKylkYKIvqGxIqrNCQ2z/87IDk3IBUgYgsgAzRgJATqRqjJymmbJVXTwj5na+FnWK6wfS9t/X4+8wfZ8xZOmyhPXwAAAABJRU5ErkJggg==", "mon/unique/enchantress": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAATlBMVEX///8AAAAA//8NQBkTYSUVaykZezAmISAuMZI2Ly07T4BHPThTR0Fef8xjBGBtz/ZzY1eCewCSJ4+eAF2roADNzc3sAIz/AP//8gD///8gGCc/AAAAAXRSTlMAQObYZgAAAUhJREFUeNqFko1ugzAMhGubBZqRBGdmkPd/0Z27SW0J7Y6fWNwXnyNx6UWX9yKlf3x7T5DtLwEiPA7Ireh9NiJR3RUEKdNZc1EDYFi7IILwFbdf7kPHAHHT2BwRDzkGQPYrVF0I+WZH2G3uTwtCVUJQ0/DhTH+KEEzGXVn3kXUIXQMKzWResHeZTaXR5XnIRkMTkdklJtICtQPB7AARzaJSmB98gnKtLPEPiADyg78su9ZaM4wrEq4O5HonaMZUNWeR9C3jOMpXQlitO90BVbQeIq/bNI7TVkQGMTW6z4ASQFlLmabCJQIgu87P5wgS18LbBj9KEEx7BAaJjZnXtgpqOv5WNABIadtKSgA89iASdCjrWlpSNDglLCaXZqNTwLLFGJPlHM6BCkIVr1xPARBVzbTWV37OHm6+nvrLvNBNn15dern3WEA/G6YVWXr3D6IAAAAASUVORK5CYII=", "mon/unique/ereshkigal": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAMAAABHcohdAAABXFBMVEUAAAAAAAACL0oDMHwELw0GLxEGLykGLzoHLxYHLz8KLwoKcxMML0sNLyIOLwEPLwYPL0gPMGoQLxkULwsXLy0YLxMYLyQZLwQZLwYZLw4ZMFwZMGIaLyIaLzkaLz0aMGcbL00cLwEcL0IeLx0eMIYfLy4gLxEgLykgL0AgL1MkLygkLy0kL0slLyQmLzYoLyopLyIpLycpMF0qL0YrLxYrLzgsLwgtMFQuL0svLw4vL0owLxcwLyAwL1ExL0syLxkzLwEzLwkzLzMzLzUzMbY3LzQ6Lw06Lyk8LwE/Lx9AL0hBLx1BMFtCMFlCdP1DLz1EMHNGLxRGL05HLyxILwVILy1JLxNKMFRMdL9QLz1TLzVVLwJVMHlWLwJXLxpYLx9YLyVac3BcLx1dMJNgME5iLxdndLhsdLRwdP10cxB5c4Z8c1iCdf2DdOSHLye9df3FdKnLc3nScz////9Jvzy4AAAAAXRSTlMAQObYZgAAAdVJREFUeNplkwVvXEEMhN9XSjFJmdOUmemKKTMzM3Pr/y91ZY9v93SfXt6ePLMeW3fpEnQY5VXe5ah4KR3+2dKSNQPvIdHCkrohQbLT9vBybW2ixkqQTVpBsXE1ROUX2jkgHRmAP5pCDvnbDpqCijWGwTGLraeqhPohNw2y3Iwp2as9VdtIbdpfnJT3zQ9HEelUz+vTgSXAzHAQvWvni8DeUxi1RWF/WIrzHYW3CPMtwqUuu/7BIrZQeInWDBPOY5YDq7jMrbjkl2PVOV7Zxh3j0d/brJiBpdbnGNhVbvzacfr8a9hTI4AzPuIzYPa8I4e/TrumPaRrWdZSOHT3t316sJ6IoGXzDz/eT305e3QB+jbpGtuV+9zjxGoervw+bl7xAA8xbgLHRz9u59sIC99c0O8woM+lsT8lvfDCUif0gzhPcWzD5AdTQoshnm96pQlyxMosmPvkAFuZcEO6ev44y67vXsxnCh4/kPKTnUqSXysMswanS3TjpFfPVZ/EeITpXDeQEMdSko1qUDeoPYwGBQi5TCYLh5Qcs6uq/mviXcieoeVXKan81VYuW9VrkDsbQ+e0q6ZeO4joUfU6g3S9qp5HN0BOYHXPYV3jhlGVZKhf6P8ByjiEEgyCbPUAAAAASUVORK5CYII=", "mon/unique/royal_jelly": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAMAAABHcohdAAAAUVBMVEUAAAAAAAB/EgSJKQCKHQaPLwCSUACgIgmlOAasXgatOQ60LgO3IQHCVgzLTAfiXADkTADsgADtlgDviQD0tAL0wwH1ugD41gP97wP+9Qj///87B6/nAAAAAXRSTlMAQObYZgAAAdxJREFUeAF11AFvqzAMBOBBu6Zv0ASHuO7j///Qd2fzpIYya9Ch+zirmbSvbgafr/NhnDEp/UYGhllEcjoVg1iy3wXybTMCiHYikGMCnIkhG0HaGxrFSYEEgDDpwZB9wQ5OKhwYQQ6A33sgZvZ/w+KgvYMhI458zuIrAELsQKx57gscWO4A10eeueEEbNE/z/MiiwPpwGaZM1+v18siK/IDQM7Xrz8/9/tlOQEczx8At3V9foAZAuDxuF8AnvbsgcSG77sX3FZrdgQ8wOX7zvzP7bkeQXaxLBfPV+R/+3NIwlnWBf03fIkeUDjgFgwLzFru/9w832hhjgI5AOQN1Yy5ACB1IEmzIMwB2hFk4d6IWdDyB2CCA4z8BLjw2H/kuMKFk6ioZRyG4QAg3DR76atOA6YDrKBotb5U1UGXA4ggraUi9x0uHKCfopSCnDetbzsGxKZlmgovAAg6igAmuaginHBpsIo7l0Se0rgBYHTSSlYICgQXWAKIhrIRjCyCo0A+jZiy4Y06bVoqAAR3FAeej7qNWFzUtwOUygrkO5g2XFX5EhMHWplT8Hl/qRDgNrkoABRBiio/lAVjAQXwChJvVn5t7uNHnMQb0BpP+/GGjNyFv/f5j797+jqff1fnOHygn6xUAAAAAElFTkSuQmCC", "mon/unique/tiamat_red": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAAXNSR0IArs4c6QAAAFFQTFRFAAAAAAAAABAAMDAYQEAgYAAAYFAgYGAAgAAAgGoqoAAAoIU1oKAAoKCgwAAAwKBAwMAA4AAA4HBw4LpK4OAA4ODg+OBg/wAA/4CA//8A//+AKO8J+AAAAAF0Uk5TAEDm2GYAAAF+SURBVDhPlZPhdsIgDIV7ZXQjbKRIpXXv/6C7Aeqc/bV7UDzmI7kN6TQNARj79CJ07fs+9hcCIknyxtB1vxp0PRHLcpeMnuq6b/kErHeRRjBb2jYuo9vqwF3SagQI5O/vLW/83dYA3CEmyFTKySDz1eOBqrWqMgH/ZjxnMa7WVjc5pyYyNYspNSHp6Mxyd40JhIA3wUzRwcPDmj7XlZXI0AfoybKF8PQUywqrRNXiSq1OA35bDiZYUOFd0VKL1hJcoIVHHJagavRwWgohAt7rnwQWpy8Xotlgfq/1QSCZrzhHYDYXsdCpn404BmBCzi5y41ktkRWAOKsVHERhE1vPBmAXFWdR/QX6MxtgPTMaTkI4Wqm9KSjsUSGDMqbj4XMUYHJ+FKGc5nL6N3CebdZh0IMQv/DsYMQ5YwUNEBx6Pi7CqBcC3p8AhrN42BRR/jXcXh3v3+E/cLmgU38MHCck4dK3F+AgenF6ORMGfaVbuvFKb2b4xnUixqnjGo74D9dfFxu/JB5SAAAAAElFTkSuQmCC", "mon/vault_guard": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAQlBMVEUAAAAAAAALOjsPTk8REREdHR0qKio4ODg9gIFHR0dZWVljsrNqamp8fHyOjo6Q5+ihoaGzs7PGxsbZ2dns7Oz///942zRSAAAAAXRSTlMAQObYZgAAAThJREFUeNqVkItqxDAMBE+2Hj75pTjp//9q5VAoSZ2DLsQYdjxCef0rMD84z3W/wQtGVZi3JVA3OL4msdUHRVUb7pDZrwmBGXnqp2MaPvRQzefA44SeQZghdVj3OfUkLL2nDKs+JSEXsOScEyx6ImLbNhXOfUEAqWAbhw0rlHuHvwuIYLGhZg0XxOwJVdRTUOkGAChXpoDl8AniYL8sAsdhzBSpjVK0NQwqN6DO9xEJx2iEpAfdAQ4hoGhDT9PD6LooACQXoFDzkFiN9795AuqlR5FijAsguEI9QiugO8BGhOiKJ4B2xuCnlRBjWgGtiBNWFENMCS59CmEC6kDRN54KuAqcaKrinL4phCXA/nZOYnKRA/Dbzy1VdhZ0kNsNcMKjtpviNOne5AZMRpUZ4YyKwMxt059crt920g5583IO+QAAAABJRU5ErkJggg=="};
+// 카드와 규칙 (화면과 무관)
+const CARDS = {};
+const RAR = { C:'일반', R:'희귀', E:'영웅', L:'전설' };
+const KW = { taunt:['도발','적은 이 하수인부터 공격해야 해요'], charge:['돌진','낸 턴에 바로 공격'], shield:['보호막','첫 피해를 막아요'], lifesteal:['흡혈','준 피해만큼 내 영웅 회복'], poison:['맹독','피해를 입힌 하수인을 처치'] };
+function M(id, name, cost, atk, hp, rar, art, o = {}) { CARDS[id] = { id, name, type:'m', cost, atk, hp, rar, art:'mon/'+art, kw:o.kw ? o.kw.split(' ') : [], cry:o.cry, rattle:o.rattle, token:o.token }; }
+function S(id, name, cost, rar, art, fx, o = {}) { CARDS[id] = { id, name, type:'s', cost, rar, art:'gui/spells/'+art, kw:[], fx, token:o.token }; }
+const dmg = (n, to='any') => ({ do:'damage', n, to }), heal = (n, to='friend') => ({ do:'heal', n, to }), draw = n => ({ do:'draw', n }),
+  buff = (a, h, to='friendMinion') => ({ do:'buff', a, h, to }), summon = (card, n=1) => ({ do:'summon', card, n }), kill = () => ({ do:'kill', to:'enemyMinion' }),
+  freeze = (to='enemyMinion') => ({ do:'freeze', to });
+M('kobold','코볼트 졸개',1,2,1,'C','kobold');
+M('frog','방패 두꺼비',1,1,3,'C','animals/giant_frog',{kw:'taunt'});
+M('goblin','고블린 정찰병',1,1,1,'C','goblin',{cry:[draw(1)]});
+M('bat','흡혈 박쥐',2,2,2,'C','animals/bat',{kw:'lifesteal'});
+M('wolf','잿빛 늑대',2,3,2,'C','animals/wolf');
+M('dwarf','난쟁이 문지기',2,2,3,'C','dwarf',{kw:'taunt'});
+M('archer','엘프 궁수',2,2,1,'C','elf',{cry:[dmg(1)]});
+M('priest','오크 사제',2,2,3,'C','orc_priest',{cry:[heal(3)]});
+M('skel','해골 병사',2,2,1,'C','undead/skeletal_warrior',{rattle:[summon('bone')]});
+M('spider','독거미',3,1,3,'C','animals/redback',{kw:'poison'});
+M('knight','오크 기사',3,3,4,'C','orc_knight');
+M('hound','지옥 사냥개',3,3,2,'C','animals/hell_hound',{kw:'charge'});
+M('gnoll','놀 주술사',3,3,3,'C','gnoll_shaman',{rattle:[draw(1)]});
+M('harpy','하피',3,3,2,'C','harpy',{cry:[dmg(1)]});
+M('ogre','오우거',4,4,5,'C','ogre');
+M('elfknight','숲의 수호기사',4,3,5,'C','deep_elf_knight',{kw:'taunt'});
+M('mage','오우거 마법사',4,3,3,'C','ogre_mage',{cry:[dmg(2)]});
+M('troll','강철 트롤',5,5,6,'C','iron_troll');
+M('cyclops','외눈 거인',6,6,7,'C','cyclops');
+M('giant','언덕 거인',7,8,8,'C','hill_giant');
+M('ghost','떠도는 유령',2,2,2,'R','undead/ghost',{kw:'shield'});
+M('guard','금고 파수병',4,2,5,'R','vault_guard',{kw:'taunt shield'});
+M('vampire','흡혈 귀족',4,3,4,'R','undead/vampire',{kw:'lifesteal'});
+M('hydra','늪 히드라',5,4,7,'R','dragons/hydra3',{kw:'taunt'});
+M('deathknight','죽음의 기사',5,4,4,'R','death_knight',{cry:[dmg(3,'enemyMinion')]});
+M('sphinx','스핑크스',4,3,4,'E','sphinx',{cry:[draw(2)]});
+M('necro','강령술사',5,3,4,'E','necromancer',{cry:[summon('skel',2)]});
+M('griffon','폭풍 그리핀',5,4,4,'E','griffon',{kw:'charge'});
+M('angel','수호 천사',6,4,6,'E','holy/angel',{kw:'taunt',cry:[heal(8,'myHero')]});
+M('lich','고대 리치',7,5,5,'E','undead/ancient_lich',{cry:[dmg(2,'enemyMinions')]});
+M('enchantress','매혹의 여왕',4,3,4,'L','unique/enchantress',{cry:[buff(2,2,'otherFriends')]});
+M('jelly','로열 젤리',5,3,6,'L','unique/royal_jelly',{rattle:[summon('blob',2)]});
+M('eresh','명계의 여왕',6,5,5,'L','unique/ereshkigal',{cry:[kill()]});
+M('tiamat','붉은 용 티아맷',7,6,6,'L','unique/tiamat_red',{kw:'charge'});
+M('dragon','황금룡',8,8,8,'L','dragons/golden_dragon',{cry:[dmg(3,'enemyMinions')]});
+M('titan','대지의 타이탄',9,9,9,'L','titan',{kw:'taunt shield'});
+M('bone','뼛조각',1,1,1,'C','undead/flying_skull',{token:true});
+M('blob','작은 젤리',3,3,3,'C','amorphous/azure_jelly',{token:true});
+M('pup','새끼 늑대',2,2,2,'C','animals/jackal',{token:true});
+S('dart','마력 화살',1,'C','conjuration/magic_dart',[dmg(2)]);
+S('mend','재생',1,'C','necromancy/regeneration',[heal(7)]);
+S('rage','광전사의 분노',2,'C','enchantment/berserker_rage',[buff(3,2)]);
+S('frost','서리 화살',2,'C','ice/throw_frost',[dmg(3,'enemyMinion'), freeze('same')]);
+S('recall','지혜의 두루마리',3,'C','translocation/apportation',[draw(2)]);
+S('pack','늑대 부르기',3,'C','summoning/call_canine_familiar',[summon('pup',2)]);
+S('fireball','화염구',4,'C','fire/fireball',[dmg(6)]);
+S('mist','얼음 폭풍',3,'R','ice/freezing_cloud',[dmg(1,'enemyMinions'), freeze('enemyMinions')]);
+S('doom','고통의 저주',4,'R','necromancy/agony',[kill()]);
+S('gale','회오리바람',4,'R','air/tornado',[dmg(2,'enemyMinions')]);
+S('chain','연쇄 번개',5,'E','air/chain_lightning',[dmg(3,'enemyMinions'), dmg(2,'enemyHero')]);
+S('drake','용 소환',7,'E','summoning/summon_dragon',[summon('blob',3), draw(1)]);
+S('inferno','불의 폭풍',7,'L','fire/fire_storm',[dmg(5,'enemies')]);
+S('coin','마력 동전',0,'C','enchantment/infusion',[{do:'mana', n:1}],{token:true});
+
+const COLLECT = Object.values(CARDS).filter(c => !c.token);
+const maxCopies = id => CARDS[id].rar === 'L' ? 1 : 2;
+const DECK_SIZE = 30, BOARD_MAX = 6, HAND_MAX = 8;
+
+// 상대 8명: deck 은 카드 id (2장씩), 부족하면 앞에서부터 채운다
+const FOES = [
+  { name:'코볼트 두목', art:'mon/big_kobold', hp:20, noise:14, gold:60,  cards:'kobold frog goblin bat wolf dwarf archer priest skel knight ogre dart mend troll gnoll' },
+  { name:'늑대 조련사', art:'mon/satyr', hp:24, noise:9, gold:70,   cards:'kobold wolf hound pack rage bat frog knight gnoll harpy ogre griffon troll dwarf dart' },
+  { name:'오크 대장', art:'mon/orc_warrior', hp:28, noise:6, gold:80,  cards:'wolf hound knight priest rage elfknight guard ogre troll cyclops giant fireball harpy archer mage' },
+  { name:'해골 군주', art:'mon/undead/wight', hp:28, noise:3.5, gold:90, cards:'skel goblin ghost spider gnoll necro vampire dart frost doom lich deathknight dwarf ogre jelly' },
+  { name:'독거미 여왕', art:'mon/animals/trapdoor_spider', hp:30, noise:2.5, gold:100, cards:'spider frog bat dwarf ghost vampire hydra guard frost mist gale doom jelly gnoll recall' },
+  { name:'대마법사', art:'mon/deep_elf_sorcerer', hp:32, noise:1.2, gold:120, cards:'dart frost fireball mist gale chain recall sphinx mage archer inferno elfknight guard enchantress goblin' },
+  { name:'리치 왕', art:'mon/undead/lich', hp:36, noise:.4, gold:140, cards:'skel ghost vampire deathknight necro lich eresh doom gale angel spider hydra jelly sphinx frost' },
+  { name:'드래곤 로드', art:'mon/dragons/shadow_dragon', hp:40, noise:0, gold:180, cards:'dragon tiamat titan eresh angel griffon hydra fireball chain inferno enchantress guard sphinx frost vampire' },
+];
+function foeDeck(f) {
+  const d = [];
+  for (const id of f.cards.split(' ')) for (let i = 0; i < maxCopies(id); i++) d.push(id);
+  for (const id of f.cards.split(' ')) if (d.length < DECK_SIZE && maxCopies(id) === 1) d.push(id);
+  const fill = ['knight','wolf','ogre','dwarf','dart','troll'];
+  for (let i = 0; d.length < DECK_SIZE; i++) d.push(fill[i % fill.length]);
+  return d.slice(0, DECK_SIZE);
+}
+const STARTER = 'kobold frog goblin bat wolf dwarf archer priest skel knight hound gnoll ogre troll dart'.split(' ').flatMap(id => [id, id]);
+const STARTER_OWNED = () => { const o = {}; for (const id of [...STARTER, 'mend','mend','rage','frost','fireball','mage']) o[id] = Math.min(2, (o[id]||0) + 1); return o; };
+
+// ---- 대전 ----
+function rand(g) { g.seed = (g.seed * 48271) % 2147483647; return g.seed / 2147483647; }
+function shuffle(g, a) { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(rand(g)*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const card = (g, id) => ({ uid: g.uid++, id });
+function newBattle(deck, foeIndex, seed = 1 + Math.floor(Math.random()*2147480000), first = null) {
+  const f = FOES[foeIndex], g = { seed, uid:1, turn:0, turns:0, winner:null, ev:[] };
+  for (let i = 0; i < 20; i++) rand(g);
+  const side = (ids, hp) => ({ hp, max:hp, mana:0, crystals:0, fatigue:0, deck:shuffle(g, ids.map(id => card(g,id))), hand:[], board:[] });
+  g.p = [side(deck, 30), side(foeDeck(f), f.hp)];
+  g.turn = first ?? (rand(g) < .5 ? 0 : 1);
+  g.first = g.turn;
+  for (let s = 0; s < 2; s++) for (let i = 0; i < (s === g.turn ? 3 : 4); i++) g.p[s].hand.push(g.p[s].deck.pop());
+  return g;
+}
+// 처음 손패 바꾸기
+function mulligan(g, s, uids) {
+  const p = g.p[s], back = p.hand.filter(c => uids.includes(c.uid));
+  p.hand = p.hand.filter(c => !uids.includes(c.uid));
+  for (let i = 0; i < back.length; i++) p.hand.push(p.deck.pop());
+  p.deck.push(...back); shuffle(g, p.deck);
+}
+function begin(g) { g.p[1-g.first].hand.push(card(g,'coin')); startTurn(g); }
+function startTurn(g) {
+  const p = g.p[g.turn]; g.turns++;
+  p.crystals = Math.min(10, p.crystals+1); p.mana = p.crystals;
+  for (const m of p.board) { m.sleeping = false; m.attacked = false; }
+  g.ev.push({ t:'turn', side:g.turn });
+  drawCard(g, g.turn); resolve(g);
+}
+function drawCard(g, s) {
+  const p = g.p[s];
+  if (!p.deck.length) { p.fatigue++; g.ev.push({ t:'msg', text:`카드가 다 떨어져 피해 ${p.fatigue}` }); hurtHero(g, s, p.fatigue); return; }
+  const c = p.deck.pop();
+  if (p.hand.length >= HAND_MAX) { g.ev.push({ t:'msg', text:`손이 가득 차 ${CARDS[c.id].name} 카드가 타버렸다` }); return; }
+  p.hand.push(c); g.ev.push({ t:'draw', side:s, uid:c.uid });
+}
+const heroT = s => ({ side:s, hero:true });
+const find = (g, t) => t.hero ? null : g.p[t.side].board.find(m => m.uid === t.uid);
+function hurtHero(g, s, n) { g.p[s].hp -= n; g.ev.push({ t:'damage', target:heroT(s), n }); }
+function hurt(g, t, n) {   // 실제로 들어간 피해를 돌려준다
+  if (n <= 0) return 0;
+  if (t.hero) { hurtHero(g, t.side, n); return n; }
+  const m = find(g, t); if (!m) return 0;
+  if (m.kw.shield) { m.kw.shield = false; g.ev.push({ t:'block', target:t }); return 0; }
+  m.hp -= n; g.ev.push({ t:'damage', target:t, n }); return n;
+}
+function healT(g, t, n) {
+  const o = t.hero ? g.p[t.side] : find(g, t); if (!o) return;
+  const v = Math.min(n, o.max - o.hp); if (v > 0) { o.hp += v; g.ev.push({ t:'heal', target:t, n:v }); }
+}
+function summonTo(g, s, id) {
+  const p = g.p[s]; if (p.board.length >= BOARD_MAX) return null;
+  const c = card(g, id), m = minion(c); p.board.push(m); g.ev.push({ t:'summon', side:s, uid:m.uid }); return m;
+}
+function minion(c) { const d = CARDS[c.id], kw = {}; for (const k of d.kw) kw[k] = true; return { uid:c.uid, id:c.id, atk:d.atk, hp:d.hp, max:d.hp, kw, sleeping:!kw.charge, attacked:false, frozen:false }; }
+// 효과 대상 목록
+function targetsFor(g, s, to, self) {
+  const mine = g.p[s].board.filter(m => m.uid !== self).map(m => ({ side:s, uid:m.uid })), theirs = g.p[1-s].board.map(m => ({ side:1-s, uid:m.uid }));
+  return { any:[...theirs, heroT(1-s), ...mine, heroT(s)], enemyMinion:theirs, friendMinion:mine, friend:[...mine, heroT(s)],
+    enemyMinions:theirs, enemies:[...theirs, heroT(1-s)], enemyHero:[heroT(1-s)], myHero:[heroT(s)], otherFriends:mine }[to] || [];
+}
+const CHOOSE = ['any','enemyMinion','friendMinion','friend'];
+// 이 카드를 낼 때 고를 대상. null 이면 고를 필요 없음
+function needTarget(g, s, id) {
+  const d = CARDS[id], list = d.type === 's' ? d.fx : d.cry;
+  const e = list && list.find(e => CHOOSE.includes(e.to));
+  return e ? targetsFor(g, s, e.to) : null;
+}
+function canPlay(g, s, c) {
+  const d = CARDS[c.id], p = g.p[s];
+  if (g.winner !== null || g.turn !== s || d.cost > p.mana) return false;
+  if (d.type === 'm') return p.board.length < BOARD_MAX;
+  const t = needTarget(g, s, c.id);
+  if (t && !t.length) return false;
+  if (d.fx.every(e => e.do === 'summon') && p.board.length >= BOARD_MAX) return false;
+  return true;
+}
+function effect(g, s, e, chosen, self) {
+  if (e.do === 'draw') { for (let i = 0; i < e.n; i++) drawCard(g, s); return; }
+  if (e.do === 'summon') { for (let i = 0; i < e.n; i++) summonTo(g, s, e.card); return; }
+  if (e.do === 'mana') { g.p[s].mana = Math.min(10, g.p[s].mana + e.n); return; }
+  const list = CHOOSE.includes(e.to) || e.to === 'same' ? (chosen ? [chosen] : []) : targetsFor(g, s, e.to, self);
+  for (const t of list) {
+    if (e.do === 'damage') hurt(g, t, e.n);
+    else if (e.do === 'heal') healT(g, t, e.n);
+    else { const m = find(g, t); if (!m) continue;
+      if (e.do === 'buff') { m.atk += e.a; m.hp += e.h; m.max += e.h; g.ev.push({ t:'buff', target:t }); }
+      if (e.do === 'kill') { m.hp = 0; g.ev.push({ t:'kill', target:t }); }
+      if (e.do === 'freeze') { m.frozen = true; g.ev.push({ t:'freeze', target:t }); } }
+  }
+}
+function resolve(g) {   // 죽은 하수인 치우고 죽음의 메아리, 승패 판정
+  for (let guard = 0; guard < 10; guard++) {
+    const dead = [];
+    for (let s = 0; s < 2; s++) { for (const m of g.p[s].board) if (m.hp <= 0) dead.push([s,m]); g.p[s].board = g.p[s].board.filter(m => m.hp > 0); }
+    if (!dead.length) break;
+    for (const [s,m] of dead) { g.ev.push({ t:'death', side:s, uid:m.uid }); for (const e of CARDS[m.id].rattle || []) effect(g, s, e, null, m.uid); }
+  }
+  if (g.winner === null) { const a = g.p[0].hp <= 0, b = g.p[1].hp <= 0; if (a || b) { g.winner = a && b ? -1 : a ? 1 : 0; g.ev.push({ t:'end', winner:g.winner }); } }
+}
+function attackTargets(g, s, uid) {
+  const m = g.p[s].board.find(m => m.uid === uid);
+  if (!m || g.turn !== s || g.winner !== null || m.sleeping || m.attacked || m.frozen || m.atk <= 0) return [];
+  const e = g.p[1-s].board, taunts = e.filter(x => x.kw.taunt);
+  if (taunts.length) return taunts.map(x => ({ side:1-s, uid:x.uid }));
+  return [...e.map(x => ({ side:1-s, uid:x.uid })), heroT(1-s)];
+}
+// 행동: {t:'play', uid, target} | {t:'attack', uid, target} | {t:'end'}
+function act(g, a) {
+  if (g.winner !== null) return false;
+  const s = g.turn, p = g.p[s];
+  if (a.t === 'end') {
+    for (const m of p.board) m.frozen = false;
+    g.turn = 1-s; if (g.turns > 120) { g.winner = g.p[0].hp > g.p[1].hp ? 0 : 1; g.ev.push({ t:'end', winner:g.winner }); return true; }
+    startTurn(g); return true;
+  }
+  if (a.t === 'play') {
+    const c = p.hand.find(c => c.uid === a.uid); if (!c || !canPlay(g, s, c)) return false;
+    const d = CARDS[c.id], legal = needTarget(g, s, c.id);
+    if (legal && legal.length && !legal.some(t => t.side === a.target?.side && t.uid === a.target?.uid && !t.hero === !a.target?.hero)) return false;
+    p.mana -= d.cost; p.hand = p.hand.filter(x => x !== c);
+    g.ev.push({ t:'play', side:s, uid:c.uid, id:c.id, target:a.target });
+    if (d.type === 'm') { p.board.push(minion(c)); for (const e of d.cry || []) effect(g, s, e, a.target, c.uid); }
+    else for (const e of d.fx) effect(g, s, e, a.target);
+    resolve(g); return true;
+  }
+  if (a.t === 'attack') {
+    const legal = attackTargets(g, s, a.uid);
+    if (!legal.some(t => t.side === a.target.side && t.uid === a.target.uid && !t.hero === !a.target.hero)) return false;
+    const m = p.board.find(m => m.uid === a.uid), me = { side:s, uid:m.uid };
+    m.attacked = true; g.ev.push({ t:'attack', from:me, target:a.target });
+    const foe = find(g, a.target), back = foe ? foe.atk : 0;
+    const dealt = hurt(g, a.target, m.atk);
+    if (foe && dealt && m.kw.poison) foe.hp = 0;
+    if (foe) { const got = hurt(g, me, back); if (got && foe.kw.poison) m.hp = 0; if (got && foe.kw.lifesteal) healT(g, heroT(1-s), got); }
+    if (dealt && m.kw.lifesteal) healT(g, heroT(s), dealt);
+    resolve(g); return true;
+  }
+  return false;
+}
+
+// ---- 상대 AI: 가능한 행동을 하나씩 해보고 가장 유리한 것을 고른다 ----
+function score(g, s) {
+  if (g.winner !== null) return g.winner === s ? 1e6 : -1e6;
+  const me = g.p[s], op = g.p[1-s];
+  const val = m => m.atk*1.35 + m.hp + 1.2 + (m.kw.taunt ? 1 : 0) + (m.kw.shield ? m.atk*.7+1 : 0) + (m.kw.poison ? 3 : 0) + (m.kw.lifesteal ? m.atk*.5 : 0) - (m.frozen ? m.atk*.7 : 0);
+  const hpv = h => h <= 0 ? -100 : Math.sqrt(h)*9;   // 체력은 적을수록 더 소중하다
+  return hpv(me.hp) - hpv(op.hp) + me.board.reduce((a,m) => a+val(m), 0) - op.board.reduce((a,m) => a+val(m)*1.15, 0) + me.hand.length*1.7 - op.hand.length*.6;
+}
+function actions(g) {
+  const s = g.turn, p = g.p[s], out = [], seen = new Set();
+  for (const c of p.hand) {
+    if (seen.has(c.id) || !canPlay(g, s, c)) continue; seen.add(c.id);
+    const t = needTarget(g, s, c.id);
+    if (t && t.length) for (const target of t) out.push({ t:'play', uid:c.uid, target }); else out.push({ t:'play', uid:c.uid });
+  }
+  for (const m of p.board) for (const target of attackTargets(g, s, m.uid)) out.push({ t:'attack', uid:m.uid, target });
+  return out;
+}
+const clone = g => { const c = JSON.parse(JSON.stringify({ ...g, ev:[] })); return c; };
+function think(g, noise = 0, rnd = Math.random) {
+  const s = g.turn, now = score(g, s);
+  let best = { t:'end' }, top = now + .05;
+  for (const a of actions(g)) {
+    const c = clone(g); if (!act(c, a)) continue;
+    let v = score(c, s);
+    if (a.t === 'play' && CARDS[g.p[s].hand.find(x => x.uid === a.uid).id].id === 'coin') {
+      // 동전은 써서 낼 수 있는 카드가 생길 때만
+      v = g.p[s].hand.some(x => CARDS[x.id].cost === g.p[s].mana+1) ? now + 1 : now - 1;
+    }
+    if (v < 9e5) v += (rnd()-.5)*noise;
+    if (v > top) { top = v; best = a; }
+  }
+  return best;
+}
+// ---- 카드팩 ----
+const PACK_COST = 100, DUP_GOLD = { C:5, R:10, E:25, L:100 };
+function openPack(save, rnd = Math.random) {
+  if (save.gold < PACK_COST) return null;
+  save.gold -= PACK_COST;
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    const x = rnd(); let rar = x < .03 ? 'L' : x < .12 ? 'E' : x < .34 ? 'R' : 'C';
+    if (i === 4 && rar === 'C') rar = 'R';
+    let pool = COLLECT.filter(c => c.rar === rar);
+    const need = pool.filter(c => (save.owned[c.id]||0) < maxCopies(c.id));
+    if (need.length && rnd() < .7) pool = need;   // 없는 카드가 더 잘 나온다
+    const id = pool[Math.floor(rnd()*pool.length)].id, have = save.owned[id] || 0;
+    if (have >= maxCopies(id)) { save.gold += DUP_GOLD[rar]; out.push({ id, refund:DUP_GOLD[rar] }); }
+    else { save.owned[id] = have+1; out.push({ id, fresh:!have }); }
+  }
+  return out;
+}
+// 가진 카드로 쓸 만한 덱을 자동으로 만든다
+function autoDeck(owned) {
+  const power = c => ({ C:0, R:2, E:4, L:6 })[c.rar] + (c.type === 'm' ? (c.atk + c.hp) - c.cost*2 + c.kw.length + (c.cry ? 1.5 : 0) + (c.rattle ? 1 : 0) : 1.5);
+  const pool = COLLECT.flatMap(c => Array(Math.min(owned[c.id]||0, maxCopies(c.id))).fill(c)).sort((a,b) => power(b)-power(a));
+  const want = { 1:4, 2:8, 3:6, 4:5, 5:3, 6:2, 7:2 }, deck = [], got = {};
+  const bucket = c => Math.max(1, Math.min(7, c.cost));
+  for (const c of pool) if (deck.length < DECK_SIZE && (got[bucket(c)]||0) < want[bucket(c)]) { deck.push(c.id); got[bucket(c)] = (got[bucket(c)]||0)+1; c.used = (c.used||0)+1; }
+  const left = [...pool]; for (const id of deck) left.splice(left.findIndex(c => c.id === id), 1);
+  left.sort((a,b) => a.cost-b.cost);
+  for (const c of left) if (deck.length < DECK_SIZE) deck.push(c.id);
+  return deck;
+}
+if (typeof module !== 'undefined') module.exports = { CARDS, COLLECT, FOES, STARTER, STARTER_OWNED, newBattle, mulligan, begin, act, think, openPack, autoDeck, foeDeck, maxCopies, DECK_SIZE };
+
+'use strict';
+const $ = id => document.getElementById(id), stage = $('stage');
+const KEY = 'card-duel';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+let save = { gold:200, owned:STARTER_OWNED(), deck:[...STARTER], cleared:[], muted:false, ...load() };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+save.deck = save.deck.filter(id => CARDS[id]); if (save.deck.length !== DECK_SIZE) save.deck = autoDeck(save.owned);
+let G = null, foe = 0, sel = null, busy = false, mull = new Set(), els = new Map(), token = 0;
+const HERO_ART = 'mon/human';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const img = k => `<img src="${ART[k]}" alt="" draggable="false">`;
+
+// ---- 효과음 ----
+let ac = null;
+const unlock = () => { if (!ac) try { ac = new AudioContext(); } catch {} ac && ac.resume(); };
+function beep(n) {
+  if (save.muted || !ac || ac.state !== 'running') return;
+  const now = ac.currentTime;
+  const tone = (f,to,d,v,type='triangle',at=0) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f,now+at); o.frequency.exponentialRampToValueAtTime(to,now+at+d); a.gain.setValueAtTime(v,now+at); a.gain.exponentialRampToValueAtTime(.001,now+at+d); o.connect(a).connect(ac.destination); o.start(now+at); o.stop(now+at+d); };
+  ({ draw:() => tone(500,900,.07,.05,'sine'), play:() => tone(180,90,.18,.2), hit:() => { tone(160,50,.14,.22,'sawtooth'); tone(900,200,.05,.08,'square'); }, spell:() => { tone(400,1400,.3,.08,'sine'); tone(600,1800,.3,.05,'sine',.05); },
+     heal:() => [660,880].forEach((f,i) => tone(f,f,.1,.08,'sine',i*.08)), death:() => tone(240,60,.3,.14), turn:() => [392,523].forEach((f,i) => tone(f,f,.12,.1,'triangle',i*.09)),
+     win:() => [523,659,784,1047].forEach((f,i) => tone(f,f,.3,.14,'triangle',i*.13)), lose:() => [330,262,196].forEach((f,i) => tone(f,f*.9,.4,.14,'triangle',i*.2)), pack:() => [440,554,659,880].forEach((f,i) => tone(f,f,.12,.09,'square',i*.07)) }[n] || (() => {}))();
+}
+
+// ---- 화면 맞춤: 1280x720 판을 화면에 꽉 차게 ----
+let zoom = 1;
+function fit() {
+  zoom = Math.min(innerWidth/1280, innerHeight/720);
+  stage.style.transform = `translate(${(innerWidth-1280*zoom)/2}px, ${(innerHeight-720*zoom)/2}px) scale(${zoom})`;
+}
+addEventListener('resize', fit); fit();
+function show(id) { for (const s of document.querySelectorAll('.page')) s.classList.toggle('on', s.id === id); hidePreview(); }
+
+// ---- 카드 모양 ----
+function descOf(id) {
+  const d = CARDS[id], to = { any:'대상 하나', enemyMinion:'적 하수인 하나', friendMinion:'아군 하수인 하나', friend:'아군 하나', enemyMinions:'모든 적 하수인', enemies:'모든 적', enemyHero:'적 영웅', myHero:'내 영웅', otherFriends:'다른 아군 모두' };
+  const one = e => e.do === 'damage' ? `${to[e.to]}에게 피해 ${e.n}` : e.do === 'heal' ? `${to[e.to]} ${e.n} 회복` : e.do === 'draw' ? `카드 ${e.n}장 뽑기`
+    : e.do === 'summon' ? `${CARDS[e.card].name}(${CARDS[e.card].atk}/${CARDS[e.card].hp}) ${e.n}마리 소환` : e.do === 'buff' ? `${to[e.to]} +${e.a}/+${e.h}` : e.do === 'kill' ? `${to[e.to]} 처치` : e.do === 'mana' ? `이번 턴 마나 +${e.n}` : e.to === 'same' ? '빙결' : `${to[e.to]} 빙결`;
+  const out = d.kw.map(k => `<b>${KW[k][0]}</b>`);
+  if (d.cry) out.push('<b>등장:</b> ' + d.cry.map(one).join(', '));
+  if (d.rattle) out.push('<b>죽으면:</b> ' + d.rattle.map(one).join(', '));
+  if (d.fx) out.push(d.fx.map(one).join(', '));
+  return out.join(d.type === 's' ? '' : '<br>');
+}
+const face = id => { const d = CARDS[id]; return `<div class="cost">${d.cost}</div><div class="pic">${img(d.art)}</div><div class="name">${d.name}</div><div class="text">${descOf(id)}</div>${d.type === 'm' ? `<div class="atk">${d.atk}</div><div class="hp">${d.hp}</div>` : '<div class="kind">마법</div>'}`; };
+const cardEl = (id, cls = '') => { const e = document.createElement('div'); e.className = `card r${CARDS[id].rar} ${CARDS[id].type === 's' ? 'spell' : ''} ${cls}`; e.innerHTML = face(id); return e; };
+// 크게 보기: PC 는 올려두기, 폰은 길게 누르기
+let pressT = 0, longed = false;
+function preview(id, side = 'left') {
+  const p = $('preview'), d = CARDS[id]; p.innerHTML = ''; p.append(cardEl(id, 'big'));
+  if (d.kw.length) p.insertAdjacentHTML('beforeend', `<div class="kwhelp">${d.kw.map(k => `<b>${KW[k][0]}</b>: ${KW[k][1]}`).join('<br>')}</div>`);
+  p.className = 'on ' + side;
+}
+const hidePreview = () => { $('preview').className = ''; };
+function hoverable(el, id) {
+  el.onpointerenter = e => { if (e.pointerType === 'mouse') preview(id(), e.clientX > innerWidth/2 ? 'left' : 'right'); };
+  el.onpointerleave = () => { hidePreview(); clearTimeout(pressT); };
+  el.onpointerdown = e => { longed = false; if (e.pointerType !== 'mouse') pressT = setTimeout(() => { longed = true; preview(id(), e.clientX > innerWidth/2 ? 'left' : 'right'); }, 380); };
+  el.onpointerup = () => { clearTimeout(pressT); if (longed) hidePreview(); };
+  el.onpointercancel = () => { clearTimeout(pressT); hidePreview(); };
+}
+
+// ---- 메뉴 ----
+function menu() {
+  token++; G = null; busy = false; sel = null; show('menu');
+  $('mgold').textContent = save.gold; $('mute').textContent = save.muted ? '🔇 소리 꺼짐' : '🔊 소리 켜짐';
+  $('foes').innerHTML = '';
+  FOES.forEach((f,i) => {
+    const lock = i > 0 && !save.cleared[i-1], b = document.createElement('button'); b.className = 'foe'; b.disabled = lock;
+    b.innerHTML = `${img(f.art)}<b>${i+1}. ${f.name}</b><small>${lock ? '🔒 앞 상대를 이기면 열려요' : `체력 ${f.hp} · 승리 🪙${f.gold}`}</small><em>${save.cleared[i] ? '✔ 승리' : lock ? '' : '첫 승리 +🪙100'}</em>`;
+    b.onclick = () => { unlock(); startBattle(i); }; $('foes').append(b);
+  });
+}
+
+// ---- 대전 ----
+function startBattle(i) {
+  token++; foe = i; G = newBattle(save.deck, i); sel = null; busy = false; mull = new Set(); els = new Map();
+  $('units').innerHTML = ''; $('banner').className = ''; $('over').classList.remove('on'); show('battle'); render();
+  $('mull').classList.add('on'); drawMull();
+}
+function drawMull() {
+  $('mhint').textContent = (G.first === 0 ? '내가 먼저 시작해요.' : '상대가 먼저예요. 대신 마력 동전을 받아요.') + ' 바꿀 카드를 누르세요.';
+  $('mcards').innerHTML = '';
+  for (const c of G.p[0].hand) { const e = cardEl(c.id, mull.has(c.uid) ? 'out' : ''); e.onclick = () => { mull.has(c.uid) ? mull.delete(c.uid) : mull.add(c.uid); drawMull(); }; $('mcards').append(e); }
+}
+$('mok').onclick = async () => {
+  if (!G || G.turns) return; unlock(); $('mull').classList.remove('on');
+  mulligan(G, 0, [...mull]); begin(G); busy = true; await playEvents(G.ev.splice(0)); busy = false; render(); aiTurn();
+};
+const keyOf = t => t.hero ? 'hero' + t.side : 'u' + t.uid;
+const elOf = t => t.hero ? $('hero' + t.side) : els.get(t.uid);
+function place(el, x, y, z = 1) { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = z; }
+function render() {
+  if (!G) return;
+  const me = G.p[0], op = G.p[1], live = new Set();
+  const unit = (uid, make) => { let e = els.get(uid); if (!e) { e = make(); els.set(uid, e); $('units').append(e); } live.add(uid); return e; };
+  const myTurn = G.turn === 0 && !busy && G.winner === null && G.turns > 0;
+  const targets = new Set();
+  if (sel && myTurn) for (const t of selTargets()) targets.add(keyOf(t));
+  // 손패
+  const n = me.hand.length, gap = Math.min(132, 780 / Math.max(1, n));
+  me.hand.forEach((c,i) => {
+    let e = els.get(c.uid);
+    if (!e) e = unit(c.uid, () => { const el = cardEl(c.id, 'inhand'); el.style.left = '1150px'; el.style.top = '520px'; wire(el, c.uid, () => c.id); return el; }); else live.add(c.uid);
+    const on = sel && sel.uid === c.uid;
+    e.className = `card r${CARDS[c.id].rar} ${CARDS[c.id].type === 's' ? 'spell' : ''} inhand ${myTurn && canPlay(G,0,c) ? 'ok' : ''} ${on ? 'sel' : ''}`;
+    requestAnimationFrame(() => place(e, 735 - (gap*(n-1) + 128)/2 + i*gap, on ? 500 : 532, on ? 40 : 10+i));
+  });
+  // 필드
+  for (let s = 0; s < 2; s++) {
+    const b = G.p[s].board, y = s === 0 ? 362 : 204;
+    b.forEach((m,i) => {
+      let e = els.get(m.uid);
+      if (e && !e.classList.contains('minion')) { e.innerHTML = ''; }
+      if (!e) e = unit(m.uid, () => { const el = document.createElement('div'); el.className = 'minion'; el.style.left = '600px'; el.style.top = (s ? 60 : 560) + 'px'; wire(el, m.uid, () => m.id); return el; }); else live.add(m.uid);
+      const d = CARDS[m.id], ready = s === 0 && myTurn && attackTargets(G,0,m.uid).length;
+      const html = `<div class="pic">${img(d.art)}</div><div class="atk ${m.atk > d.atk ? 'up' : ''}">${m.atk}</div><div class="hp ${m.hp < m.max ? 'down' : m.max > d.hp ? 'up' : ''}">${m.hp}</div><div class="tags">${m.kw.lifesteal ? '🩸' : ''}${m.kw.poison ? '☠' : ''}${d.rattle ? '💀' : ''}${m.frozen ? '❄' : m.sleeping && s === G.turn ? '💤' : ''}</div>`;
+      if (e.dataset.h !== html) { e.innerHTML = html; e.dataset.h = html; }
+      e.className = `minion r${d.rar} ${m.kw.taunt ? 'taunt' : ''} ${m.kw.shield ? 'shield' : ''} ${m.frozen ? 'frozen' : ''} ${ready ? 'ok' : ''} ${sel && sel.uid === m.uid ? 'sel' : ''} ${targets.has('u'+m.uid) ? 'target' : ''}`;
+      place(e, 640 - (b.length*124 - 12)/2 + i*124, y, 5);
+    });
+  }
+  for (const [uid,e] of els) if (!live.has(uid)) { els.delete(uid); e.classList.add('gone'); setTimeout(() => e.remove(), 350); }
+  for (let s = 0; s < 2; s++) {
+    const p = G.p[s], h = $('hero' + s);
+    h.querySelector('.hhp').textContent = Math.max(0, p.hp);
+    h.className = `hero ${targets.has('hero'+s) ? 'target' : ''}`;
+    $('mana' + s).innerHTML = `<b>${p.mana}/${p.crystals}</b> ` + Array.from({length:10}, (_,i) => `<i class="${i < p.mana ? 'full' : i < p.crystals ? 'used' : ''}"></i>`).join('');
+    $('deck' + s).textContent = `덱 ${p.deck.length}` + (s ? ` · 손패 ${p.hand.length}` : '');
+  }
+  $('ohand').innerHTML = Array(op.hand.length).fill('<i></i>').join('');
+  $('end').disabled = !myTurn; $('end').textContent = G.turn === 0 ? '턴 마치기' : '상대 차례';
+  $('end').classList.toggle('glow', myTurn && !actions(G).some(a => !(a.t === 'play' && me.hand.find(c => c.uid === a.uid).id === 'coin')));
+  $('hint').textContent = !myTurn || !sel ? '' : sel.kind === 'attack' ? '공격할 대상을 누르세요' : needTarget(G,0,sel.id)?.length ? '대상을 누르세요' : '카드를 한 번 더 누르거나 판을 누르면 사용해요';
+}
+function selTargets() {
+  if (!sel) return [];
+  if (sel.kind === 'attack') return attackTargets(G, 0, sel.uid);
+  return needTarget(G, 0, sel.id) || [];
+}
+function wire(el, uid, id) {
+  hoverable(el, id);
+  el.onclick = () => { if (longed) { longed = false; return; } clickUnit(uid); };
+}
+function clickUnit(uid) {
+  if (!G || busy || G.turn !== 0 || G.winner !== null || !G.turns) return;
+  const hand = G.p[0].hand.find(c => c.uid === uid);
+  const mine = G.p[0].board.find(m => m.uid === uid), theirs = G.p[1].board.find(m => m.uid === uid);
+  if (sel && (mine || theirs) && selTargets().some(t => t.uid === uid)) return commit({ side: mine ? 0 : 1, uid });
+  if (hand) {
+    if (sel && sel.uid === uid) { const t = needTarget(G,0,hand.id); if (!t || !t.length) return commit(); sel = null; }
+    else if (canPlay(G,0,hand)) sel = { kind:'play', uid, id:hand.id };
+    else { sel = null; flash(CARDS[hand.id].cost > G.p[0].mana ? '마나가 모자라요' : CARDS[hand.id].type === 'm' ? '필드가 가득 찼어요' : '지금은 대상이 없어요'); }
+  } else if (mine) {
+    if (sel && sel.uid === uid) sel = null;
+    else if (attackTargets(G,0,uid).length) sel = { kind:'attack', uid };
+    else { sel = null; flash(mine.frozen ? '얼어 있어요' : mine.sleeping ? '이번 턴에 나온 하수인은 다음 턴에 공격해요' : '이미 공격했어요'); }
+  } else if (theirs) { if (sel && sel.kind === 'attack') flash('도발 하수인을 먼저 공격해야 해요'); sel = null; }
+  render();
+}
+function clickHero(s) { if (!sel || busy) return; if (selTargets().some(t => t.hero && t.side === s)) commit({ side:s, hero:true }); else if (sel.kind === 'attack' && s === 1) flash('도발 하수인을 먼저 공격해야 해요'); }
+$('hero0').onclick = () => clickHero(0); $('hero1').onclick = () => clickHero(1);
+$('board').onclick = () => { if (sel && sel.kind === 'play' && !needTarget(G,0,sel.id)?.length) commit(); else if (sel) { sel = null; render(); } };
+async function commit(target) {
+  const a = sel.kind === 'attack' ? { t:'attack', uid:sel.uid, target } : { t:'play', uid:sel.uid, target };
+  sel = null; hidePreview(); await run(a);
+}
+async function run(a) {
+  const t = token; busy = true;
+  if (act(G, a)) await playEvents(G.ev.splice(0));
+  if (t !== token) return;
+  busy = false; render();
+}
+$('end').onclick = async () => { if (busy || !G || G.turn !== 0 || !G.turns) return; sel = null; const t = token; await run({ t:'end' }); if (t === token) aiTurn(); };
+async function aiTurn() {
+  const t = token;
+  for (let n = 0; n < 40 && t === token && G.turn === 1 && G.winner === null; n++) {
+    busy = true; await sleep(550); if (t !== token) return;
+    await run(think(G, FOES[foe].noise));
+  }
+}
+let flashT;
+function flash(text) { const b = $('banner'); b.textContent = text; b.className = 'on'; clearTimeout(flashT); flashT = setTimeout(() => b.className = '', 1500); }
+function floater(t, text, cls) {
+  const e = elOf(t); if (!e) return;
+  const f = document.createElement('div'); f.className = 'float ' + cls; f.textContent = text;
+  f.style.left = (parseFloat(e.style.left || e.offsetLeft) + e.offsetWidth/2) + 'px'; f.style.top = (parseFloat(e.style.top || e.offsetTop) + e.offsetHeight/2) + 'px';
+  $('fx').append(f); setTimeout(() => f.remove(), 900);
+}
+// 규칙에서 나온 사건을 순서대로 보여준다
+async function playEvents(events) {
+  const t = token; let hits = false;
+  for (const e of events) {
+    if (t !== token) return;
+    if (e.t === 'play') {
+      const d = CARDS[e.id];
+      if (e.side === 1 || d.type === 's') {
+        const c = cardEl(e.id, 'big cast ' + (e.side ? 'foecast' : '')); $('fx').append(c);
+        beep(d.type === 's' ? 'spell' : 'play'); await sleep(e.side ? 1000 : 600); c.remove();
+      } else beep('play');
+      if (e.target) { const el = elOf(e.target); if (el) { el.classList.add('aimed'); setTimeout(() => el.classList.remove('aimed'), 500); await sleep(250); } }
+    } else if (e.t === 'attack') {
+      const a = elOf(e.from), b = elOf(e.target);
+      if (a && b) {
+        const mid = el => [parseFloat(el.style.left || el.offsetLeft) + el.offsetWidth/2, parseFloat(el.style.top || el.offsetTop) + el.offsetHeight/2];
+        const [ax,ay] = mid(a), [bx,by] = mid(b);
+        a.style.zIndex = 60; a.animate([{ transform:'translate(0,0)' }, { transform:`translate(${(bx-ax)*.82}px, ${(by-ay)*.82}px) scale(1.12)`, offset:.55 }, { transform:'translate(0,0)' }], { duration:420, easing:'ease-in-out' });
+        await sleep(230);
+      }
+    } else if (e.t === 'damage') { floater(e.target, '-' + e.n, 'bad'); if (!hits) { beep('hit'); hits = true; } const el = elOf(e.target); el && el.animate([{ translate:'-7px 0' }, { translate:'7px 0' }, { translate:'0 0' }], 180); }
+    else if (e.t === 'heal') { floater(e.target, '+' + e.n, 'good'); beep('heal'); }
+    else if (e.t === 'block') floater(e.target, '막음!', 'info');
+    else if (e.t === 'buff') floater(e.target, '강화!', 'good');
+    else if (e.t === 'freeze') floater(e.target, '❄', 'info');
+    else if (e.t === 'kill') floater(e.target, '💀', 'bad');
+    else if (e.t === 'death') { await sleep(hits ? 260 : 100); hits = false; const el = els.get(e.uid); if (el) { el.classList.add('dying'); beep('death'); await sleep(280); } }
+    else if (e.t === 'turn') { render(); flash(e.side === 0 ? '내 차례!' : '상대 차례'); beep('turn'); await sleep(500); }
+    else if (e.t === 'draw') { if (e.side === 0) beep('draw'); }
+    else if (e.t === 'summon') { render(); await sleep(150); }
+    else if (e.t === 'msg') { flash(e.text); await sleep(700); }
+    else if (e.t === 'end') { await sleep(500); if (t === token) finish(e.winner); }
+  }
+  if (hits) await sleep(300);
+}
+function finish(winner) {
+  const f = FOES[foe], won = winner === 0; let gold = won ? f.gold : 20, first = false;
+  if (won && !save.cleared[foe]) { save.cleared[foe] = true; gold += 100; first = true; }
+  save.gold += gold; store(); beep(won ? 'win' : 'lose');
+  $('otitle').textContent = won ? '승리!' : winner === -1 ? '무승부' : '패배…';
+  $('oinfo').innerHTML = `${f.name} · 🪙 <b>${gold}</b> 획득${first ? ' (첫 승리 +100 포함)' : ''}<br><small>${won ? (foe === 7 && first ? '🎉 모든 상대를 꺾었어요!' : '카드팩을 열어 덱을 키워 보세요.') : '져도 20골드를 받아요. 팩을 열고 덱을 바꿔 다시 도전!'}</small>`;
+  $('over').classList.add('on');
+}
+$('again').onclick = () => startBattle(foe); $('omenu').onclick = menu;
+$('give').onclick = () => { if ($('give').dataset.sure) { delete $('give').dataset.sure; $('give').textContent = '항복'; menu(); } else { $('give').dataset.sure = 1; $('give').textContent = '정말? 한 번 더'; setTimeout(() => { delete $('give').dataset.sure; $('give').textContent = '항복'; }, 2000); } };
+
+// ---- 카드팩 ----
+function shop() {
+  show('shop'); $('sgold').textContent = save.gold; $('buy').disabled = save.gold < PACK_COST;
+}
+$('tshop').onclick = () => { unlock(); $('pack').innerHTML = ''; shop(); };
+$('buy').onclick = () => {
+  const res = openPack(save); if (!res) return; store(); beep('pack'); shop(); $('pack').innerHTML = '';
+  res.forEach((r,i) => { const w = document.createElement('div'); w.className = 'got'; w.style.animationDelay = i*.12 + 's'; w.append(cardEl(r.id)); w.insertAdjacentHTML('beforeend', `<span>${r.refund ? `중복 → 🪙${r.refund} 받음` : r.fresh ? '✨ NEW' : '+1장'} · ${RAR[CARDS[r.id].rar]}</span>`); hoverable(w.firstChild, () => r.id); $('pack').append(w); });
+};
+// ---- 덱 편성 ----
+let draft = [];
+function deckPage() {
+  const count = {}; for (const id of draft) count[id] = (count[id]||0)+1;
+  $('dn').textContent = `${draft.length}/${DECK_SIZE}`; $('dsave').disabled = draft.length !== DECK_SIZE;
+  const top = $('coll').scrollTop; $('coll').innerHTML = '';
+  for (const d of [...COLLECT].sort((a,b) => a.cost-b.cost || a.name.localeCompare(b.name, 'ko'))) {
+    const have = save.owned[d.id] || 0, used = count[d.id] || 0;
+    const w = document.createElement('div'); w.className = 'slot ' + (have ? used >= have ? 'full' : '' : 'none');
+    w.append(cardEl(d.id)); w.insertAdjacentHTML('beforeend', `<span>${have ? `덱 ${used} / 보유 ${have}` : '🔒 팩에서'}</span>`);
+    hoverable(w.firstChild, () => d.id);
+    w.onclick = () => { if (longed) { longed = false; return; } if (used < have && draft.length < DECK_SIZE) { draft.push(d.id); deckPage(); } };
+    $('coll').append(w);
+  }
+  $('coll').scrollTop = top;
+  const ids = [...new Set(draft)].sort((a,b) => CARDS[a].cost-CARDS[b].cost);
+  $('list').innerHTML = '';
+  for (const id of ids) { const b = document.createElement('button'); b.className = 'r' + CARDS[id].rar; b.innerHTML = `<i>${CARDS[id].cost}</i><span>${CARDS[id].name}</span><em>×${count[id]}</em>`; b.onclick = () => { draft.splice(draft.indexOf(id), 1); deckPage(); }; $('list').append(b); }
+}
+$('tdeck').onclick = () => { draft = [...save.deck]; show('deckp'); deckPage(); };
+$('dauto').onclick = () => { draft = autoDeck(save.owned); deckPage(); };
+$('dclear').onclick = () => { draft = []; deckPage(); };
+$('dsave').onclick = () => { save.deck = [...draft]; store(); menu(); };
+$('dback').onclick = menu; $('sback').onclick = menu;
+$('mute').onclick = () => { save.muted = !save.muted; store(); unlock(); menu(); };
+$('thelp').onclick = () => show('help'); $('hback').onclick = menu;
+$('portrait').onclick = () => document.body.classList.add('portrait-ok');
+document.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.code === 'Space' && G) { e.preventDefault(); $('end').click(); } if (e.code === 'Escape') { sel = null; render(); } });
+$('deckhero0').innerHTML = img(HERO_ART);
+const _render = render;
+render = function () { _render(); if (G) { const f = FOES[foe], h = $('deckhero1'); if (h.dataset.f !== f.name) { h.dataset.f = f.name; h.innerHTML = img(f.art); $('fname').textContent = f.name; } } };
+menu();
+window.cd = { get G() { return G; }, get busy() { return busy; }, save, startBattle };
+
+</script><script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script></body></html>
